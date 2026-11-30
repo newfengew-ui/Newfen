@@ -3353,42 +3353,8 @@
   }
 
   function initPwa() {
-    try {
-      const icon180 = makePwaIconPng(180);
-      const icon192 = makePwaIconPng(192);
-      const icon512 = makePwaIconPng(512);
-      if (icon180) {
-        const appleIcon = document.createElement('link');
-        appleIcon.rel = 'apple-touch-icon'; appleIcon.sizes = '180x180'; appleIcon.href = icon180;
-        document.head.appendChild(appleIcon);
-      }
-      if (icon192) {
-        const fav = document.createElement('link');
-        fav.rel = 'icon'; fav.type = 'image/png'; fav.sizes = '192x192'; fav.href = icon192;
-        document.head.appendChild(fav);
-      }
-      const icons = [];
-      if (icon192) icons.push({ src: '/fox-icon-512.png', sizes: '192x192', type: 'image/png', purpose: 'any' });
-      if (icon512) {
-        icons.push({ src: '/fox-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' });
-        icons.push({ src: '/fox-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' });
-      }
-      const startUrl = (location.protocol === 'http:' || location.protocol === 'https:') ? location.href.split('#')[0] : './';
-      const manifest = {
-        id: './',
-        name: 'Fox AI',
-        short_name: 'Fox AI',
-        description: 'Минималистичный мобильный ИИ-чат Fox AI',
-        start_url: startUrl,
-        display: 'standalone',
-        background_color: '#000000',
-        theme_color: '#000000',
-        icons
-      };
-      const link = document.createElement('link'); link.rel = 'manifest';
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-      document.head.appendChild(link);
-    } catch (e) {}
+    // Static /manifest.webmanifest and /fox-icon-*.png in <head> provide full Android/iOS PWA icon support
+
 
     // Безопасная регистрация Service Worker: только реальный same-origin ./sw.js на HTTPS/localhost.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
