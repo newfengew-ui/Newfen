@@ -158,6 +158,18 @@
           <span id="formatActiveLabel">Кратко</span>
           <span style="opacity:0.6;">×</span>
         </button>
+        <button type="button" class="mode-active-chip smart-improve-chip" id="btnImprovePrompt" aria-label="Улучшить запрос">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+          <span id="btnImprovePromptText">Улучшить промпт</span>
+        </button>
+        <button class="mode-active-chip" id="drawActiveChip" aria-label="Выключить режим рисования">
+          <span>Нарисовать фото</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
+        <button class="mode-active-chip" id="studyActiveChip" aria-label="Выключить режим учёбы по фото">
+          <span>Учёба по фото</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
         <button class="mode-active-chip" id="projectActiveChip" aria-label="Отвязать проект">
           <span id="projectActiveLabel">Проект</span>
           <span style="opacity:0.6;">×</span>
@@ -281,7 +293,36 @@
         <button type="button" class="ya-logout-btn" id="btnYandexLogout">Выйти</button>
       </div>
 
-            <div class="act-dash" id="cloudSyncCard" style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="act-dash" id="referralCard" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="act-dash-head" style="margin-bottom:0;">
+          <span class="act-dash-title">Пригласить друга</span>
+          <span class="act-dash-streak" id="refStatsLabel">+10 запросов · +1 фото</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">За каждого друга, вошедшего по вашей ссылке, оба получаете +10 к дневному лимиту и +1 генерацию фото.</div>
+        <button type="button" class="code-btn primary" id="btnCopyRefLink" style="height:36px;justify-content:center;width:100%;">Скопировать реферальную ссылку</button>
+        <div style="display:flex;gap:6px;margin-top:2px;">
+          <input type="text" class="field-input" id="inpRedeemPromo" placeholder="Есть промокод?" aria-label="Введите промокод" style="height:34px;flex:1;font-size:12.5px;text-transform:uppercase;">
+          <button type="button" class="code-btn" id="btnRedeemPromo" style="height:34px;padding:0 12px;">Применить</button>
+        </div>
+      </div>
+      <div class="act-dash hidden" id="adminPanelCard" style="display:flex;flex-direction:column;gap:8px;border-color:var(--accent);">
+        <div class="act-dash-head" style="margin-bottom:0;">
+          <span class="act-dash-title">Админ-панель владельца</span>
+          <span class="act-dash-streak" id="adminRedisState">Admin</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 72px 72px;gap:6px;">
+          <input type="text" class="field-input" id="admPromoCode" placeholder="Код (FOX2027)" style="height:34px;font-size:12px;text-transform:uppercase;">
+          <input type="number" class="field-input" id="admPromoReq" value="20" min="0" max="200" title="+Запросов" style="height:34px;font-size:12px;">
+          <input type="number" class="field-input" id="admPromoImg" value="2" min="0" max="30" title="+Фото" style="height:34px;font-size:12px;">
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input type="number" class="field-input" id="admPromoUses" value="50" min="1" max="10000" placeholder="Активаций" style="height:34px;width:110px;font-size:12px;">
+          <button type="button" class="code-btn primary" id="btnAdmCreatePromo" style="height:34px;flex:1;justify-content:center;">Создать промокод</button>
+        </div>
+        <div id="admPromoList" style="display:flex;flex-direction:column;gap:5px;font-size:12px;"></div>
+      </div>
+
+      <div class="act-dash" id="cloudSyncCard" style="display:flex;flex-direction:column;gap:8px;">
         <div class="act-dash-head" style="margin-bottom:0;">
           <span class="act-dash-title">Облачная синхронизация</span>
           <span class="act-dash-streak" id="cloudSyncStatus">Локально</span>
@@ -303,6 +344,7 @@
           <div class="act-stat"><div class="act-stat-v" id="actStatDeck">0</div><div class="act-stat-l">Карточек SM-2</div></div>
         </div>
         <div class="act-heatmap" id="actHeatmap" aria-label="Тепловая карта активности за 49 дней"></div>
+        <div class="fox-ach-row" id="foxAchievements"></div>
       </div>
 
       <div class="settings-root-list" id="settingsRootList">
@@ -466,8 +508,7 @@
           <div class="settings-row" data-skeys="массовое выделение папки сортировка управление">
             <button class="sheet-row-btn" id="btnSetManageChats" style="border:none;padding:2px 0;background:transparent;"><span>Папки, сортировка и массовые действия</span><span style="color:var(--text-muted);font-size:12.5px;">Открыть ›</span></button>
           </div>
-          <div class="settings-row" data-skeys="рассуждения блок показывать think">
-            <div><div class="settings-row-label">Блок дополнительных рассуждений</div><div class="settings-row-sub">Показывать, если получены от ИИ</div></div>
+          </div>
             <button class="switch" id="swShowThink" role="switch" aria-checked="true" aria-label="Блок рассуждений"></button>
           </div>
           <div class="settings-row" data-skeys="подсказки продолжения followups">
@@ -741,6 +782,22 @@
       </div>
     </div>
     <div class="sheet-grid">
+      <button type="button" class="sheet-tile" id="btnModeDrawPhoto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Нарисовать</span>
+      </button>
+      <button type="button" class="sheet-tile" id="btnModeStudyPhoto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Учёба по фото</span>
+      </button>
+      <button type="button" class="sheet-tile" id="btnAttachAudio">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        <span>Аудио</span>
+      </button>
+      <button type="button" class="sheet-tile" id="btnReadLink">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>Ссылка</span>
+      </button>
       <button class="sheet-tile" id="pickPhoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Фото</span></button>
       <button class="sheet-tile" id="pickCamera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Камера</span></button>
       <button class="sheet-tile" id="pickVideo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="15" height="14" rx="2"/><polygon points="22 7 17 12 22 17 22 7"/></svg><span>Видео (кадры)</span></button>
@@ -756,6 +813,7 @@
 <input type="file" id="inputPhoto" class="hidden-input" accept="image/*" multiple>
 <input type="file" id="inputCamera" class="hidden-input" accept="image/*" capture="environment">
 <input type="file" id="inputVideo" class="hidden-input" accept="video/*">
+<input type="file" id="inputAudio" class="hidden-input" accept="audio/*,.mp3,.ogg,.wav,.m4a,.webm,.flac">
 <input type="file" id="inputPdf" class="hidden-input" accept=".pdf,application/pdf">
 <input type="file" id="inputCode" class="hidden-input" accept=".docx,.xlsx,.csv,.txt,.md,.js,.ts,.jsx,.tsx,.py,.html,.css,.json,.xml,.sql,.java,.c,.cpp,.h,.go,.rs,.php,.sh,.yaml,.yml,.ini,.log" multiple>
 <input type="file" id="inputBackup" class="hidden-input" accept=".json,application/json">
@@ -829,6 +887,7 @@
       <button class="code-btn" id="btnIdeReset" style="display:none;">Сброс</button>
       <button class="code-btn" id="btnIdeSaveToChat" style="display:none;">В чат</button>
       <button class="code-btn" id="btnIdeClearConsole" style="display:none;">Очистить</button>
+      <button class="code-btn" id="btnIdeShareLink">Ссылка</button>
       <button class="code-btn" id="btnIdeDownload">Скачать</button>
     </div>
   </div>
@@ -942,5 +1001,17 @@
 
 
 <div id="devtoolsBlocker" role="alert" aria-live="assertive"><div class="dt-block-box"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div class="dt-block-title">Инструменты разработчика заблокированы</div><p class="dt-block-sub">Закройте панель разработчика, чтобы продолжить работу в Fox AI.</p></div></div>
+
+<div class="ide-modal" id="publicShareModal" role="dialog" aria-modal="true" aria-label="Общий просмотр Fox AI">
+  <div class="ide-header">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <img class="topbar-brand-avatar" src="/fox-avatar.webp" alt="Fox AI">
+      <span id="publicShareTitle" style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Fox AI</span>
+    </div>
+    <button type="button" class="code-btn primary" id="btnPublicShareTry">Попробовать Fox AI</button>
+  </div>
+  <div id="publicShareBody" style="flex:1;overflow-y:auto;padding:18px 16px;background:var(--bg);color:var(--text);"></div>
+</div>
+
 </body>
 </html>

@@ -140,7 +140,7 @@
     'data-open-ide', 'data-toggle-art', 'data-chart-card', 'data-chart-type', 'data-chart-sort',
     'data-dl-chart', 'data-dl-chart-png', 'data-viz-tip', 'data-dl-csv', 'data-sort-col',
     'data-toggle-task', 'data-quiz', 'data-qitem', 'data-ans', 'data-qopt',
-    'data-fc', 'data-fc-flip', 'data-fc-nav', 'data-fc-mark', 'data-live-code-scroll', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'min', 'max', 'step', 'value', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'min', 'max', 'step', 'value'
+    'data-fc', 'data-fc-flip', 'data-fc-nav', 'data-fc-mark', 'data-live-code-scroll', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'data-deck', 'data-deck-nav', 'data-deck-pptx', 'data-deck-html', 'data-dk-role', 'min', 'max', 'step', 'value', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'data-deck', 'data-deck-nav', 'data-deck-pptx', 'data-deck-html', 'data-dk-role', 'min', 'max', 'step', 'value'
   ]);
 
   function _strictFallbackSanitize(dirty, svgOnly) {
@@ -210,7 +210,7 @@
         USE_PROFILES: { html: true, svg: true },
         FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'foreignObject', 'form', 'base', 'meta', 'link', 'noscript', 'template'],
         FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'srcdoc', 'formaction'],
-        ADD_ATTR: ['target', 'rel', 'data-copy-code', 'data-dl-code', 'data-wrap-code', 'data-expand-code', 'data-fold-code', 'data-open-ide', 'data-toggle-art', 'data-chart-card', 'data-chart-type', 'data-chart-sort', 'data-dl-chart', 'data-dl-chart-png', 'data-viz-tip', 'data-dl-csv', 'data-sort-col', 'data-toggle-task', 'data-quiz', 'data-qitem', 'data-ans', 'data-qopt', 'data-fc', 'data-fc-flip', 'data-fc-nav', 'data-fc-mark', 'data-live-code-scroll', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'min', 'max', 'step', 'value', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'min', 'max', 'step', 'value']
+        ADD_ATTR: ['target', 'rel', 'data-copy-code', 'data-dl-code', 'data-wrap-code', 'data-expand-code', 'data-fold-code', 'data-open-ide', 'data-toggle-art', 'data-chart-card', 'data-chart-type', 'data-chart-sort', 'data-dl-chart', 'data-dl-chart-png', 'data-viz-tip', 'data-dl-csv', 'data-sort-col', 'data-toggle-task', 'data-quiz', 'data-qitem', 'data-ans', 'data-qopt', 'data-fc', 'data-fc-flip', 'data-fc-nav', 'data-fc-mark', 'data-live-code-scroll', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'data-deck', 'data-deck-nav', 'data-deck-pptx', 'data-deck-html', 'data-dk-role', 'min', 'max', 'step', 'value', 'data-viz-zoom', 'data-calc-id', 'data-calc-var', 'data-calc-res', 'data-stepper-nav', 'data-stepper-done', 'data-calc-val', 'data-calc-out', 'data-stepper', 'data-st-role', 'data-deck', 'data-deck-nav', 'data-deck-pptx', 'data-deck-html', 'data-dk-role', 'min', 'max', 'step', 'value']
       });
     }
     return _strictFallbackSanitize(dirtyHtml, false);
@@ -420,6 +420,7 @@
     saveDirty = false;
     lsSet(LS_KEYS.ACTIVE, state.activeChatId);
     const snapshot = state.chats;
+    scheduleSilentCloudSync();
     saveChain = saveChain.then(async () => {
       const ok = await FoxDB.set('chats', snapshot);
       if (!ok) {
@@ -925,7 +926,8 @@
       memory: (!state.incognito && state.memory.length) ? state.memory.slice(0, 15).map(m => m.text) : [],
       summary,
       messages: outMsgs,
-      isContinuation: !!isContinue
+      isContinuation: !!isContinue,
+      studyPhoto: !!window.__foxStudyPhotoMode
     };
   }
 
@@ -1040,7 +1042,8 @@
       visible = visible.slice(0, openMatch.index);
     }
     visible = visible.replace(/<\s*\/?\s*(?:re)?(?:think|thought|reasoning)\s*>/gi, '');
-    return { visible: visible.replace(/^\s+/, ''), think: thinkParts.join('\n\n').trim(), isThinkingOpen };
+    visible = visible.replace(/\[\[FOLLOWUPS:[\s\S]*?(?:\]\]|$)/gi, '');
+    return { visible: visible.trim(), think: '', isThinkingOpen };
   }
 
   /* ==================== CHARTS (6 TYPES + MULTI-SERIES + PNG EXPORT) ==================== */
@@ -1413,6 +1416,21 @@
         return hold(`<div class="diff-card"><div class="diff-head"><span>Изменения (Diff)</span><button class="code-btn" data-copy-code="${cid}" aria-label="Копировать">${ICONS.copy}</button></div><div class="diff-lines">${diffLines}</div></div>`);
       }
 
+      if (!isOpenLive && lang === 'slides') {
+        try {
+          const deck = JSON.parse(cleanCode);
+          const slides = Array.isArray(deck.slides) ? deck.slides.slice(0, 15) : [];
+          if (slides.length) {
+            const did = 'dk_' + safeMid + '_' + (++codeCounter);
+            window.__foxDeckStore = window.__foxDeckStore || new Map();
+            const theme = ['dark', 'light', 'warm', 'ocean'].includes(deck.theme) ? deck.theme : 'dark';
+            window.__foxDeckStore.set(did, { title: deck.title || 'Презентация', theme, slides, idx: 0 });
+            const innerHtml = renderSlideStageHtml(slides[0], 0, slides.length);
+            return hold(`<div class="deck-card" data-deck="${did}"><div class="deck-head"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(deck.title || 'Презентация')}</span><div style="display:flex;gap:5px;flex-shrink:0;"><button class="code-btn" data-deck-pptx="${did}">PPTX</button><button class="code-btn" data-deck-html="${did}">HTML</button></div></div><div class="deck-progress"><div class="deck-progress-fill" data-dk-role="fill" style="width:${Math.round(100 / slides.length)}%;"></div></div><div class="deck-stage theme-${theme}" data-dk-role="stage">${innerHtml}</div><div class="deck-foot"><span data-dk-role="meta" style="font-size:12px;color:var(--text-muted);font-weight:600;">Слайд 1 из ${slides.length}</span><div style="display:flex;gap:6px;"><button class="code-btn" data-deck-nav="${did}:-1">Назад</button><button class="code-btn primary" data-deck-nav="${did}:1">Далее</button></div></div></div>`);
+          }
+        } catch (e) {}
+      }
+
       if (!isOpenLive && lang === 'mermaid') {
         const svg = renderMermaidSvg(cleanCode);
         if (svg) return hold(`<div class="diagram-card"><div class="code-win-bar"><div class="code-win-left"><span class="code-win-dots"><i></i><i></i><i></i></span><span class="code-win-meta">MERMAID</span></div><div class="code-tools"><button class="code-btn" data-viz-zoom="card">Зум</button><button class="code-btn" data-copy-code="${cid}" aria-label="Копировать">${ICONS.copy}</button><button class="code-btn" data-dl-code="${cid}" aria-label="Скачать">${ICONS.download}</button></div></div><div class="diagram-canvas">${svg}</div></div>`);
@@ -1765,12 +1783,8 @@
     const mid = escapeHtml(msg.id);
 
     let thinkHtml = '';
-    if (!isUser) {
-      if (isStreamingThis) {
-        thinkHtml = `<div class="gen-status-row" id="liveGenStatus"><span class="gen-dot"></span><span id="liveGenStatusText">Подготовка запроса…</span></div><div class="think-box" id="liveThinkBox" data-think-box="${mid}" style="display:none;"><button class="think-toggle" data-toggle-think="${mid}"><span>Дополнительные рассуждения</span><svg class="think-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="think-content" id="liveThinkContent"></div></div>`;
-      } else if (state.settings.showThink && parsed.think) {
-        thinkHtml = `<div class="think-box" data-think-box="${mid}"><button class="think-toggle" data-toggle-think="${mid}"><span>Дополнительные рассуждения</span><svg class="think-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="think-content">${escapeHtml(parsed.think)}</div></div>`;
-      }
+    if (!isUser && isStreamingThis) {
+      thinkHtml = `<div class="gen-status-row" id="liveGenStatus"><span class="gen-dot"></span><span id="liveGenStatusText">Подготовка запроса…</span></div>`;
     }
 
     const quoteHtml = v.quote ? `<div class="msg-quote-ref">${escapeHtml(v.quote)}</div>` : '';
@@ -1813,8 +1827,11 @@
       }
     }
 
-    const followupHtml = (!isUser && isLast && !isStreamingThis && !v.isError && state.settings.showFollowups && parsed.visible)
-      ? '<div class="followup-chips">' + FOLLOWUP_PRESETS.map(p => `<button class="followup-chip" data-followup="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('') + '</div>' : '';
+    const dynFollowups = (!isUser && !isStreamingThis && !v.isError && state.settings.showFollowups && parsed.visible)
+      ? extractFollowupsForMessage(v.text || parsed.visible, parsed.visible)
+      : [];
+    const followupHtml = dynFollowups.length
+      ? '<div class="followup-chips">' + dynFollowups.map(p => `<button class="followup-chip" data-followup="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('') + '</div>' : '';
 
     const statusBadge = !isUser && v.statusText ? `<span class="status-badge">${escapeHtml(v.statusText)}</span>` : '';
     const headerHtml = isUser ? '' : `<div class="msg-header"><span class="msg-avatar"><img class="fox-avatar-img" src="/fox-avatar.webp" alt="Fox AI"></span><span>Fox AI</span>${statusBadge}</div>`;
@@ -2445,6 +2462,8 @@
       <button class="sheet-row-btn" data-ctx="read"><span>Режим чтения (на весь экран)</span></button>
       <button class="sheet-row-btn" data-ctx="share"><span>Поделиться текстом</span></button>
       <button class="sheet-row-btn" data-ctx="share-card"><span>Поделиться карточкой PNG</span></button>
+      <button class="sheet-row-btn" data-ctx="share-link"><span>Поделиться публичной ссылкой</span></button>
+      <button class="sheet-row-btn" data-ctx="export-docx"><span>Скачать Word (.docx)</span></button>
       <button class="sheet-row-btn" data-ctx="select"><span>Копировать часть текста</span></button>
       <button class="sheet-row-btn" data-ctx="quote"><span>Цитировать</span></button>
       <button class="sheet-row-btn" data-ctx="copy"><span>Копировать полностью</span></button>
@@ -4123,7 +4142,7 @@
         const txt = $('btnYandexLoginText');
         if (txt) txt.textContent = 'Переход в Яндекс ID…';
         setAuthGateStatus('', false);
-        window.location.assign('/api/auth/login');
+        const savedRef = (() => { try { return sessionStorage.getItem('fox_pending_ref') || ''; } catch { return ''; } })(); window.location.assign('/api/auth/login' + (savedRef ? ('?ref=' + encodeURIComponent(savedRef)) : ''));
       });
     }
     const btnLogout = $('btnYandexLogout');
@@ -4171,6 +4190,11 @@
         const data = await res.json();
         if (data && data.authenticated && data.user) {
           window.__foxAuthUser = data.user;
+          window.__foxReferral = data.referral || { count: 0, bonusReq: 0, bonusImg: 0 };
+          window.__foxIsAdmin = !!data.isAdmin;
+          if (typeof syncAdminPanelUi === 'function') syncAdminPanelUi();
+          window.__foxImageQuota = data.imageQuota || { used: 0, limit: 3, remaining: 3 };
+          if (typeof updateReferralUi === 'function') updateReferralUi();
           if (data.quota && Number.isFinite(data.quota.used)) {
             state.quota.count = Math.min(DAILY_LIMIT, data.quota.used);
             lsSet(LS_KEYS.QUOTA, state.quota);
@@ -4927,6 +4951,580 @@
     initNewYearCountdown();
   }
 
+
+  /* ==================== FOX AI v12.0 GROWTH & POWER FEATURES ==================== */
+  window.__foxDrawPhotoMode = false;
+  window.__foxStudyPhotoMode = false;
+  window.__foxAutoSyncDisabled = false;
+  let _autoSyncTimer = null;
+
+  function setDrawPhotoMode(on) {
+    window.__foxDrawPhotoMode = !!on;
+    if (on) setStudyPhotoMode(false);
+    if ($('drawActiveChip')) $('drawActiveChip').classList.toggle('show', window.__foxDrawPhotoMode);
+    if (elComposer) elComposer.placeholder = window.__foxDrawPhotoMode ? 'Опишите картинку, которую нужно нарисовать…' : 'Спросите Fox AI…';
+  }
+  function setStudyPhotoMode(on) {
+    window.__foxStudyPhotoMode = !!on;
+    if (on) setDrawPhotoMode(false);
+    if ($('studyActiveChip')) $('studyActiveChip').classList.toggle('show', window.__foxStudyPhotoMode);
+  }
+
+  // Feature 2: Free Image Generation via /api/image
+  async function generateImageInChat(promptText) {
+    const chat = getActiveChat();
+    if (!chat.messages.length) chat.title = ('Фото: ' + promptText).slice(0, 38);
+    const userMsg = { id: uid(), role: 'user', activeVersion: 0, versions: [{ text: 'Нарисуй: ' + promptText, think: '', attachments: [], quote: null, ts: Date.now() }] };
+    const assistMsg = { id: uid(), role: 'assistant', activeVersion: 0, versions: [{ text: 'Генерирую изображение…', think: '', attachments: [], quote: null, ts: Date.now(), isError: false, statusText: 'Рисую…' }] };
+    chat.messages.push(userMsg, assistMsg);
+    chat.updatedAt = Date.now();
+    setDrawPhotoMode(false);
+    saveChats(true);
+    renderMessages(true);
+    renderDrawerList();
+    playUiSound('send');
+
+    const ver = getMsgVersion(assistMsg);
+    try {
+      const res = await fetch('/api/image', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { showAuthGate('Сессия истекла — войдите снова', true); ver.isError = true; ver.text = 'Требуется вход через Яндекс ID.'; }
+      else if (!res.ok || !data.dataUrl) {
+        ver.isError = true;
+        ver.text = data.message || 'Не удалось сгенерировать изображение. Попробуйте позже.';
+        ver.statusText = 'Ошибка генерации';
+      } else {
+        const safeUrl = sanitizeImageDataUrl(data.dataUrl);
+        ver.text = 'Готово! Нажмите на изображение, чтобы открыть его на весь экран или скачать.';
+        ver.attachments = safeUrl ? [{ kind: 'image', name: 'fox-ai-image.jpg', dataUrl: safeUrl, metaNote: 'Сгенерировано в Fox AI' }] : [];
+        ver.statusText = 'Изображение готово';
+        if (data.imageQuota) window.__foxImageQuota = data.imageQuota;
+        try { localStorage.setItem('fox_img_gen_count', String((Number(localStorage.getItem('fox_img_gen_count')) || 0) + 1)); } catch {}
+        playUiSound('done');
+      }
+    } catch {
+      ver.isError = true;
+      ver.text = 'Ошибка сети при генерации изображения.';
+      ver.statusText = 'Ошибка';
+    }
+    chat.updatedAt = Date.now();
+    saveChats(true);
+    renderMessages(true);
+    renderDrawerList();
+  }
+
+  // Feature 6: Link Reader (/api/fetch-url)
+  function openReadLinkDialog() {
+    closeModal('attachModal');
+    openDialog(
+      'Разобрать веб-страницу',
+      '<input type="url" id="inpFetchUrl" class="field-input" placeholder="https://example.com/article" style="width:100%;">',
+      [
+        { label: 'Отмена', cls: 'btn-secondary', onClick: () => closeModal('dialogModal') },
+        { label: 'Загрузить', cls: 'btn-primary', onClick: async () => {
+          const rawUrl = ($('inpFetchUrl') ? $('inpFetchUrl').value : '').trim();
+          if (!rawUrl) return;
+          closeModal('dialogModal');
+          showToast('Читаю страницу…');
+          try {
+            const res = await fetch('/api/fetch-url', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: rawUrl })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.content) { showToast(data.message || 'Не удалось прочитать ссылку'); return; }
+            state.pendingAttachments.push({ kind: 'text', name: (data.title || 'Страница').slice(0, 80) + '.txt', content: data.content, metaNote: data.url });
+            renderAttachments(); setSendButtonState();
+            if (!elComposer.value.trim()) { elComposer.value = 'Сделай краткую выжимку и главные тезисы этой страницы'; autoResizeComposer(); setSendButtonState(); }
+            showToast('Текст страницы добавлен к сообщению');
+          } catch { showToast('Ошибка загрузки ссылки'); }
+        } }
+      ]
+    );
+  }
+
+  // Feature 5: Public Share Links (Redis /api/share with serverless #share= fallback)
+  async function createPublicShareLink(payload) {
+    try {
+      const res = await fetch('/api/share', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.id && data.persisted) {
+        return `${window.location.origin}/?share=${encodeURIComponent(data.id)}`;
+      }
+    } catch {}
+    // Fallback: self-contained URL hash share (works even without Redis!)
+    const compact = JSON.stringify(payload).slice(0, 12000);
+    const b64 = btoa(unescape(encodeURIComponent(compact))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `${window.location.origin}/#share=${b64}`;
+  }
+
+  async function checkAndRenderPublicShare() {
+    const params = new URLSearchParams(window.location.search || '');
+    const shareId = params.get('share');
+    const hashShare = (window.location.hash || '').startsWith('#share=') ? window.location.hash.slice(7) : '';
+    if (!shareId && !hashShare) return false;
+    let item = null;
+    if (shareId) {
+      try {
+        const res = await fetch('/api/share?id=' + encodeURIComponent(shareId));
+        if (res.ok) { const d = await res.json(); item = d.item; }
+      } catch {}
+    } else if (hashShare) {
+      try {
+        const padded = hashShare.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((hashShare.length + 3) % 4);
+        item = JSON.parse(decodeURIComponent(escape(atob(padded))));
+      } catch {}
+    }
+    if (!item) return false;
+    $('publicShareTitle').textContent = item.title || 'Fox AI';
+    const body = $('publicShareBody');
+    if (item.kind === 'ide' && item.ide) {
+      const combined = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${item.ide.css || ''}</style></head><body>${item.ide.html || ''}${item.ide.js ? '<script>' + item.ide.js + '<\/script>' : ''}</body></html>`;
+      body.innerHTML = '<iframe id="publicShareFrame" sandbox="allow-scripts" style="width:100%;height:78dvh;border:1px solid var(--border);border-radius:14px;background:#fff;"></iframe>';
+      $('publicShareFrame').srcdoc = combined;
+    } else {
+      body.innerHTML = `<div class="md-body" style="max-width:720px;margin:0 auto;">${renderMarkdown(String(item.text || ''), 'pub_share', false)}</div>`;
+    }
+    $('publicShareModal').classList.add('open');
+    return true;
+  }
+
+  // Feature 7: Silent Background Cloud Sync (auto-disables cleanly if Redis not configured)
+  function scheduleSilentCloudSync() {
+    if (window.__foxAutoSyncDisabled || !window.__foxAuthUser || state.incognito) return;
+    clearTimeout(_autoSyncTimer);
+    _autoSyncTimer = setTimeout(async () => {
+      if (window.__foxAutoSyncDisabled || !window.__foxAuthUser || state.incognito) return;
+      try {
+        const payload = {
+          version: 12,
+          updatedAt: Date.now(),
+          chats: state.chats.slice(0, 80).map(c => ({
+            ...c,
+            messages: (c.messages || []).map(m => ({
+              ...m,
+              versions: (m.versions || []).map(v => ({ ...v, attachments: (v.attachments || []).filter(a => a.kind !== 'image') }))
+            }))
+          })),
+          memory: state.memory.slice(0, 200),
+          bookmarks: state.bookmarks.slice(0, 300),
+          prompts: state.prompts.slice(0, 100),
+          theme: state.theme,
+          settings: state.settings
+        };
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 503) { window.__foxAutoSyncDisabled = true; return; }
+        if (res.ok && $('cloudSyncStatus')) $('cloudSyncStatus').textContent = 'Авто-синк активен';
+      } catch {}
+    }, 15000);
+  }
+
+  // Feature 10: Referral UI Helper
+  function updateReferralUi() {
+    const r = window.__foxReferral || { count: 0, bonusReq: 0, bonusImg: 0 };
+    const iq = window.__foxImageQuota || { used: 0, limit: 3, remaining: 3 };
+    if ($('refStatsLabel')) {
+      $('refStatsLabel').textContent = r.count > 0
+        ? `Друзей: ${r.count} (+${r.bonusReq} запр., +${r.bonusImg} фото)`
+        : `Фото сегодня: ${iq.remaining}/${iq.limit} · +10 запр. за друга`;
+    }
+  }
+
+  // Feature 11: Fox Achievements Strip inside Activity Dashboard
+  function renderFoxAchievements() {
+    const box = $('foxAchievements');
+    if (!box) return;
+    const hasChats = state.chats.some(c => (c.messages || []).length >= 2);
+    const hasCode = state.chats.some(c => (c.messages || []).some(m => /```/.test(getMsgVersion(m).text || '')));
+    const hasDeck = (state.flashDeck || []).length >= 5;
+    const hasImg = (Number(localStorage.getItem('fox_img_gen_count')) || 0) >= 1;
+    const streakTxt = $('actStreakLabel') ? $('actStreakLabel').textContent : '';
+    const streakNum = parseInt((streakTxt.match(/\d+/) || ['0'])[0], 10);
+    const list = [
+      { label: 'Первый шаг', ok: hasChats },
+      { label: 'Строитель кода', ok: hasCode },
+      { label: 'Знаток SM-2', ok: hasDeck },
+      { label: 'Серия 3+ дн.', ok: streakNum >= 3 },
+      { label: 'Художник', ok: hasImg }
+    ];
+    box.innerHTML = list.map(a => `<span class="fox-ach-pill ${a.ok ? 'unlocked' : ''}">${escapeHtml(a.label)}</span>`).join('');
+  }
+
+  // Feature 12: Real Valid Word (.docx) Export using JSZip
+  async function exportMessageToDocx(msgId) {
+    const msg = findMsg(msgId);
+    if (!msg) return;
+    if (typeof window.JSZip === 'undefined') { showToast('Для экспорта .docx нужен интернет (JSZip)'); return; }
+    const v = getMsgVersion(msg);
+    const raw = (msg.role === 'assistant' ? (parseThinkText(v.text, '').visible || v.text) : v.text) || '';
+    const escXml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const paras = raw.split(/\r?\n/).map(line => `<w:p><w:r><w:t xml:space="preserve">${escXml(line)}</w:t></w:r></w:p>`).join('');
+    const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Fox AI</w:t></w:r></w:p>${paras}</w:body></w:document>`;
+    const ctXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+    const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+    const zip = new window.JSZip();
+    zip.file('[Content_Types].xml', ctXml);
+    zip.file('_rels/.rels', relsXml);
+    zip.file('word/document.xml', docXml);
+    const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'fox-ai-answer.docx'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Файл fox-ai-answer.docx сохранён');
+  }
+
+  function bindV12Features() {
+    // Capture ?ref= param from URL before login
+    const p = new URLSearchParams(window.location.search || '');
+    const ref = p.get('ref');
+    if (ref) { try { sessionStorage.setItem('fox_pending_ref', ref.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)); } catch {} }
+
+    if ($('btnModeDrawPhoto')) $('btnModeDrawPhoto').addEventListener('click', () => { closeModal('attachModal'); setDrawPhotoMode(true); elComposer.focus(); });
+    if ($('drawActiveChip')) $('drawActiveChip').addEventListener('click', () => setDrawPhotoMode(false));
+
+    if ($('btnModeStudyPhoto')) $('btnModeStudyPhoto').addEventListener('click', () => { closeModal('attachModal'); setStudyPhotoMode(true); if ($('inputPhoto')) $('inputPhoto').click(); });
+    if ($('studyActiveChip')) $('studyActiveChip').addEventListener('click', () => setStudyPhotoMode(false));
+
+    if ($('btnReadLink')) $('btnReadLink').addEventListener('click', () => openReadLinkDialog());
+
+    if ($('btnIdeShareLink')) {
+      $('btnIdeShareLink').addEventListener('click', async () => {
+        state.ide[state.ide.activeFile] = $('ideEditor').value;
+        const url = await createPublicShareLink({ kind: 'ide', title: 'Мини-проект Fox AI', ide: { html: state.ide.html, css: state.ide.css, js: state.ide.js } });
+        try { await navigator.clipboard.writeText(url); showToast('Публичная ссылка скопирована!'); } catch { showToast(url); }
+      });
+    }
+
+    if ($('btnCopyRefLink')) {
+      $('btnCopyRefLink').addEventListener('click', async () => {
+        const uidVal = window.__foxAuthUser && window.__foxAuthUser.id ? window.__foxAuthUser.id : '';
+        const url = uidVal ? `${window.location.origin}/?ref=${encodeURIComponent(uidVal)}` : window.location.origin;
+        try { await navigator.clipboard.writeText(url); showToast('Реферальная ссылка скопирована!'); } catch { showToast(url); }
+      });
+    }
+
+    if ($('btnPublicShareTry')) {
+      $('btnPublicShareTry').addEventListener('click', () => {
+        $('publicShareModal').classList.remove('open');
+        try { window.history.replaceState(null, '', '/'); } catch {}
+      });
+    }
+
+    if ($('contextActions')) {
+      $('contextActions').addEventListener('click', async e => {
+        const sl = e.target.closest('[data-ctx="share-link"]');
+        if (sl) {
+          const mid = state.contextMsgId; closeModal('contextModal');
+          const msg = findMsg(mid); if (!msg) return;
+          const v = getMsgVersion(msg);
+          const url = await createPublicShareLink({ kind: 'answer', title: getActiveChat().title || 'Ответ Fox AI', text: parseThinkText(v.text, '').visible || v.text });
+          try { await navigator.clipboard.writeText(url); showToast('Публичная ссылка скопирована!'); } catch { showToast(url); }
+          return;
+        }
+        const dx = e.target.closest('[data-ctx="export-docx"]');
+        if (dx) {
+          const mid = state.contextMsgId; closeModal('contextModal');
+          if (mid) exportMessageToDocx(mid);
+        }
+      });
+    }
+
+    if ($('btnOpenSettings')) $('btnOpenSettings').addEventListener('click', () => setTimeout(() => { renderFoxAchievements(); updateReferralUi(); }, 40));
+    checkAndRenderPublicShare();
+  }
+
+
+  /* ==================== FOX AI v13.0 SUITE (AUDIO, SLIDES/PPTX, SMART IMPROVE, DYNAMIC FOLLOWUPS, PROMOS/ADMIN) ==================== */
+  function extractFollowupsForMessage(rawText, visibleText) {
+    const m = String(rawText || '').match(/\[\[FOLLOWUPS:\s*([\s\S]*?)\]\]/i);
+    if (m && m[1]) {
+      const items = m[1].split('|').map(x => x.trim().replace(/^[-•*\d.)\s]+/, '').slice(0, 64)).filter(x => x.length >= 3);
+      if (items.length) return items.slice(0, 3);
+    }
+    // Smart topic-aware fallback when older message has no [[FOLLOWUPS:...]]
+    const vis = String(visibleText || '');
+    if (vis.length < 40) return [];
+    if (/```/.test(vis)) return ['Объясни этот код', 'Оптимизируй решение', 'Добавь обработку ошибок'];
+    if (/\$|\d+\s*[=+\-*/]/.test(vis)) return ['Покажи похожий пример', 'Проверь решение', 'Объясни формулу проще'];
+    return ['Подробнее по теме', 'Приведи пример', 'Сделай краткий вывод'];
+  }
+
+  // Feature 5: Render Slide Stage HTML & Export Real .pptx via JSZip
+  function renderSlideStageHtml(sl, idx, total) {
+    if (!sl) return '';
+    const layout = sl.layout || 'bullets';
+    const kicker = `<div class="deck-slide-kicker">Слайд ${idx + 1} / ${total}</div>`;
+    const title = `<div class="deck-slide-title">${escapeHtml(sl.title || '')}</div>`;
+    if (layout === 'cover' || layout === 'quote') {
+      return `${kicker}${title}${sl.subtitle ? `<p class="deck-slide-sub">${escapeHtml(sl.subtitle)}</p>` : ''}`;
+    }
+    if (layout === 'stats' && Array.isArray(sl.stats) && sl.stats.length) {
+      const boxes = sl.stats.slice(0, 4).map(st => `<div class="deck-stat-box"><div class="deck-stat-val">${escapeHtml(st.value || '')}</div><div class="deck-stat-lbl">${escapeHtml(st.label || '')}</div></div>`).join('');
+      return `${kicker}${title}<div class="deck-stats">${boxes}</div>`;
+    }
+    if (layout === 'two-col') {
+      const L = (Array.isArray(sl.left) ? sl.left : []).slice(0, 5).map(x => `<div>• ${escapeHtml(x)}</div>`).join('');
+      const R = (Array.isArray(sl.right) ? sl.right : []).slice(0, 5).map(x => `<div>• ${escapeHtml(x)}</div>`).join('');
+      return `${kicker}${title}<div class="deck-two-col"><div class="deck-col-box"><div class="deck-col-head">${escapeHtml(sl.leftTitle || 'Часть 1')}</div>${L}</div><div class="deck-col-box"><div class="deck-col-head">${escapeHtml(sl.rightTitle || 'Часть 2')}</div>${R}</div></div>`;
+    }
+    const bullets = (Array.isArray(sl.bullets) ? sl.bullets : []).slice(0, 6).map(b => `<li>${escapeHtml(b)}</li>`).join('');
+    return `${kicker}${title}${sl.subtitle ? `<p class="deck-slide-sub" style="margin-bottom:6px;">${escapeHtml(sl.subtitle)}</p>` : ''}${bullets ? `<ul class="deck-bullets">${bullets}</ul>` : ''}`;
+  }
+
+  async function exportDeckToPptx(deck) {
+    if (typeof window.JSZip === 'undefined') { showToast('Для экспорта .pptx нужен интернет'); return; }
+    const escX = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const bgMap = { dark: '0F172A', ocean: '08203E', warm: 'FAF6EE', light: 'FFFFFF' };
+    const fgMap = { dark: 'F8FAFC', ocean: 'EEF6FF', warm: '1C1917', light: '0F172A' };
+    const bgHex = bgMap[deck.theme] || '0F172A';
+    const fgHex = fgMap[deck.theme] || 'F8FAFC';
+
+    const zip = new window.JSZip();
+    const slides = deck.slides || [];
+    const slideOverrides = slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('');
+    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>${slideOverrides}</Types>`);
+    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>`);
+
+    const sldIdLst = slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 1}"/>`).join('');
+    const prsRels = slides.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`).join('');
+    zip.file('ppt/presentation.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:sldIdLst>${sldIdLst}</p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+    zip.file('ppt/_rels/presentation.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${prsRels}</Relationships>`);
+
+    slides.forEach((sl, idx) => {
+      const bodyLines = [];
+      if (sl.subtitle) bodyLines.push(sl.subtitle);
+      if (Array.isArray(sl.bullets)) sl.bullets.forEach(b => bodyLines.push('• ' + b));
+      if (Array.isArray(sl.stats)) sl.stats.forEach(st => bodyLines.push(`${st.value || ''} — ${st.label || ''}`));
+      if (Array.isArray(sl.left)) { bodyLines.push((sl.leftTitle || 'Часть 1') + ':'); sl.left.forEach(x => bodyLines.push('  • ' + x)); }
+      if (Array.isArray(sl.right)) { bodyLines.push((sl.rightTitle || 'Часть 2') + ':'); sl.right.forEach(x => bodyLines.push('  • ' + x)); }
+      const bodyParas = bodyLines.map(ln => `<a:p><a:r><a:rPr lang="ru-RU" sz="1800"><a:solidFill><a:srgbClr val="${fgHex}"/></a:solidFill></a:rPr><a:t>${escX(ln)}</a:t></a:r></a:p>`).join('') || '<a:p/>';
+      const slideXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bgHex}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="548640" y="457200"/><a:ext cx="8046720" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/><a:p><a:r><a:rPr lang="ru-RU" sz="3200" b="1"><a:solidFill><a:srgbClr val="${fgHex}"/></a:solidFill></a:rPr><a:t>${escX(sl.title || ('Слайд ' + (idx + 1)))}</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Body"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="548640" y="1500000"/><a:ext cx="8046720" cy="3100000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${bodyParas}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>`;
+      zip.file(`ppt/slides/slide${idx + 1}.xml`, slideXml);
+    });
+
+    const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'fox-ai-presentation.pptx'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Презентация fox-ai-presentation.pptx сохранена');
+  }
+
+  // Feature 4: Smart Automatic Weak-Prompt Detector
+  function isPromptWeak(text) {
+    const t = String(text || '').trim();
+    if (t.length < 10 || t.length > 95) return false;
+    if (/^(привет|здравствуй|хай|ок|спасибо|пока|да|нет|кто ты)\b/i.test(t)) return false;
+    if (t.includes('\n') || t.includes('```')) return false;
+    const hasTaskVerb = /(?:^|[\s,.;:!?])(сделай|напиши|создай|придумай|составь|нарисуй|презентац|сайт|код|игр|план|текст|пост|реферат|объясни)/i.test(t);
+    const wordCount = t.split(/\s+/).filter(Boolean).length;
+    return hasTaskVerb && wordCount <= 12;
+  }
+
+  function updateSmartImproveChip() {
+    const btn = $('btnImprovePrompt');
+    if (!btn || !elComposer) return;
+    const show = !state.isStreaming && isPromptWeak(elComposer.value);
+    btn.classList.toggle('show', show);
+  }
+
+  // Feature 1: Audio Upload & Speech Transcription
+  async function handleAudioFileSelected(file) {
+    if (!file) return;
+    if (file.size > 4.5 * 1024 * 1024) { showToast('Аудиофайл превышает лимит 4.5 МБ'); return; }
+    showToast('Расшифровываю аудио…');
+    try {
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = () => rej(new Error('READ_ERR'));
+        fr.readAsDataURL(file);
+      });
+      const b64 = String(dataUrl).split(',')[1] || '';
+      const resp = await fetch('/api/transcribe', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audioBase64: b64, mimeType: file.type || 'audio/mpeg', filename: file.name })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.text) { showToast(data.message || 'Не удалось расшифровать аудио'); return; }
+      state.pendingAttachments.push({ kind: 'text', name: file.name + ' (расшифровка).txt', content: data.text, metaNote: 'Аудио расшифровано' });
+      renderAttachments(); setSendButtonState();
+      if (!elComposer.value.trim()) { elComposer.value = 'Сделай краткий конспект и выдели главные задачи из этой аудиозаписи'; autoResizeComposer(); setSendButtonState(); }
+      showToast('Аудио успешно расшифровано!');
+    } catch { showToast('Ошибка при отправке аудио'); }
+  }
+
+  // Feature 6: Owner Admin Panel UI
+  async function syncAdminPanelUi() {
+    const card = $('adminPanelCard');
+    if (!card) return;
+    if (!window.__foxIsAdmin) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    try {
+      const res = await fetch('/api/promo', { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) return;
+      const d = await res.json();
+      if ($('adminRedisState')) $('adminRedisState').textContent = d.redisActive ? 'Redis ON' : 'Локально';
+      renderAdminPromoList(d.promos || []);
+    } catch {}
+  }
+
+  function renderAdminPromoList(promos) {
+    const box = $('admPromoList');
+    if (!box) return;
+    if (!promos.length) { box.innerHTML = '<div style="color:var(--text-dim);">Промокодов пока нет</div>'; return; }
+    box.innerHTML = promos.map(p => `<div class="adm-promo-row"><span><strong>${escapeHtml(p.code)}</strong> · +${Number(p.bonusReq)} запр. / +${Number(p.bonusImg)} фото (${Number(p.usedCount)}/${Number(p.maxUses)})</span><button type="button" class="code-btn" data-adm-del="${escapeHtml(p.code)}" style="height:26px;padding:0 8px;">×</button></div>`).join('');
+  }
+
+  function bindV13Features() {
+    if (elComposer) elComposer.addEventListener('input', updateSmartImproveChip);
+
+    if ($('btnImprovePrompt')) {
+      $('btnImprovePrompt').addEventListener('click', async () => {
+        const raw = elComposer.value.trim();
+        if (!raw) return;
+        const btn = $('btnImprovePrompt'), txt = $('btnImprovePromptText');
+        btn.disabled = true; if (txt) txt.textContent = 'Улучшаю…';
+        try {
+          const res = await fetch('/api/improve-prompt', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: raw })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.improved) {
+            elComposer.value = data.improved;
+            autoResizeComposer(); setSendButtonState();
+            updateSmartImproveChip();
+            showToast('Промпт улучшен!');
+          } else { showToast(data.message || 'Не удалось улучшить промпт'); }
+        } catch { showToast('Ошибка соединения'); }
+        finally { btn.disabled = false; if (txt) txt.textContent = 'Улучшить промпт'; }
+      });
+    }
+
+    if ($('btnAttachAudio') && $('inputAudio')) {
+      $('btnAttachAudio').addEventListener('click', () => { closeModal('attachModal'); $('inputAudio').click(); });
+      $('inputAudio').addEventListener('change', e => { if (e.target.files[0]) handleAudioFileSelected(e.target.files[0]); e.target.value = ''; });
+    }
+
+    // Slide deck navigation & export
+    if (elChatContainer) {
+      elChatContainer.addEventListener('click', e => {
+        const nav = e.target.closest('[data-deck-nav]');
+        if (nav) {
+          const [did, delta] = nav.dataset.deckNav.split(':');
+          const deck = window.__foxDeckStore && window.__foxDeckStore.get(did);
+          if (!deck) return;
+          deck.idx = Math.max(0, Math.min(deck.slides.length - 1, deck.idx + Number(delta)));
+          const card = nav.closest('.deck-card');
+          if (card) {
+            const st = card.querySelector('[data-dk-role="stage"]');
+            const mt = card.querySelector('[data-dk-role="meta"]');
+            const fl = card.querySelector('[data-dk-role="fill"]');
+            if (st) st.innerHTML = sanitizeHtml(renderSlideStageHtml(deck.slides[deck.idx], deck.idx, deck.slides.length));
+            if (mt) mt.textContent = `Слайд ${deck.idx + 1} из ${deck.slides.length}`;
+            if (fl) fl.style.width = `${Math.round(((deck.idx + 1) / deck.slides.length) * 100)}%`;
+          }
+          return;
+        }
+        const pptxBtn = e.target.closest('[data-deck-pptx]');
+        if (pptxBtn) {
+          const deck = window.__foxDeckStore && window.__foxDeckStore.get(pptxBtn.dataset.deckPptx);
+          if (deck) exportDeckToPptx(deck);
+          return;
+        }
+        const htmlBtn = e.target.closest('[data-deck-html]');
+        if (htmlBtn) {
+          const deck = window.__foxDeckStore && window.__foxDeckStore.get(htmlBtn.dataset.deckHtml);
+          if (!deck) return;
+          const slidesHtml = deck.slides.map((sl, i) => `<section style="min-height:92vh;display:flex;flex-direction:column;justify-content:center;padding:48px;border-bottom:1px solid #333;">${renderSlideStageHtml(sl, i, deck.slides.length)}</section>`).join('');
+          downloadFile('fox-ai-slides.html', `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>${escapeHtml(deck.title)}</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;}</style></head><body>${slidesHtml}</body></html>`, 'text/html;charset=utf-8');
+          showToast('HTML-презентация сохранена');
+        }
+      });
+    }
+
+    // Promo code redeem (all users)
+    if ($('btnRedeemPromo')) {
+      $('btnRedeemPromo').addEventListener('click', async () => {
+        const inp = $('inpRedeemPromo');
+        const code = (inp ? inp.value : '').trim();
+        if (!code) { showToast('Введите промокод'); return; }
+        try {
+          const res = await fetch('/api/promo', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'redeem', code })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) { showToast(data.message || 'Неверный промокод'); return; }
+          if (inp) inp.value = '';
+          if (data.bonus) window.__foxReferral = data.bonus;
+          if (data.imageQuota) window.__foxImageQuota = data.imageQuota;
+          updateReferralUi();
+          showToast(data.message || 'Промокод активирован!');
+        } catch { showToast('Ошибка активации промокода'); }
+      });
+    }
+
+    // Admin create / delete promo codes
+    if ($('btnAdmCreatePromo')) {
+      $('btnAdmCreatePromo').addEventListener('click', async () => {
+        const code = ($('admPromoCode')?.value || '').trim();
+        const bonusReq = Number($('admPromoReq')?.value || 0);
+        const bonusImg = Number($('admPromoImg')?.value || 0);
+        const maxUses = Number($('admPromoUses')?.value || 50);
+        try {
+          const res = await fetch('/api/promo', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'create', code, bonusReq, bonusImg, maxUses })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) { showToast(data.message || 'Ошибка создания'); return; }
+          if ($('admPromoCode')) $('admPromoCode').value = '';
+          renderAdminPromoList(data.promos || []);
+          showToast('Промокод ' + data.promo.code + ' создан!');
+        } catch { showToast('Ошибка сети'); }
+      });
+    }
+    if ($('admPromoList')) {
+      $('admPromoList').addEventListener('click', async e => {
+        const del = e.target.closest('[data-adm-del]');
+        if (!del) return;
+        try {
+          const res = await fetch('/api/promo', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete', code: del.dataset.admDel })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.promos) renderAdminPromoList(data.promos);
+        } catch {}
+      });
+    }
+  }
+
   /* ==================== REAL ASYNC INIT (ZERO ARTIFICIAL DELAY, SECTION 7.4) ==================== */
   async function bootstrap() {
     applyTheme(state.theme);
@@ -4937,6 +5535,8 @@
     bindV8VisualEvents();
     bindCloudSyncEvents();
     bindV11VisualEvents();
+    bindV12Features();
+    bindV13Features();
     renderAll();
     updateFoxMood();
     updateDeckBadge();
