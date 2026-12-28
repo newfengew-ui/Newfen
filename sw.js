@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fox-ai-v16-2-cache';
+const CACHE_NAME = 'fox-ai-v17-0-1-cache';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -8,7 +8,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/')) return;
   if (url.origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request).then(res => {

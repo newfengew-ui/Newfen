@@ -141,7 +141,7 @@
   function animateModalOpen(modalBackdrop) {
     if (!modalBackdrop || prefersReduced()) return;
     const card =
-      modalBackdrop.querySelector('.modal-sheet, .modal-card, .modal-dialog, .wardrobe-sheet, .modal-content') ||
+      modalBackdrop.querySelector('.sheet, .modal-sheet, .modal-card, .modal-dialog, .wardrobe-sheet, .modal-content') ||
       modalBackdrop.firstElementChild;
     if (!card) return;
     motionSpring(
@@ -290,12 +290,12 @@
   // Wire up MutationObservers cleanly so everything animates automatically
   function setupObservers() {
     // 1. New chat messages
-    const messagesEl = document.getElementById('messages');
+    const messagesEl = document.getElementById('chatContainer');
     if (messagesEl) {
       const msgObs = new MutationObserver((mutations) => {
         for (const m of mutations) {
           for (const node of m.addedNodes) {
-            if (node.nodeType === 1 && (node.classList.contains('msg') || node.classList.contains('message'))) {
+            if (node.nodeType === 1 && (node.classList.contains('msg') || node.classList.contains('msg-row') || node.classList.contains('message'))) {
               animateMessageIn(node);
             }
           }

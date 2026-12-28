@@ -2906,3 +2906,410 @@ html[data-theme="paper"] .welcome-chip {
     animation: none !important;
   }
 }
+
+
+/* =========================================================
+   v17.0 PACK 1 — Clarifier Cards, Smart Extract Actions,
+   Expiring Memory TTL & Weekly Fox Quests
+   ========================================================= */
+.mem-ttl-select {
+  width: auto !important;
+  min-width: 96px;
+  max-width: 112px;
+  margin-bottom: 0 !important;
+  padding: 0 8px !important;
+  font-size: 12.5px !important;
+}
+.mem-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.mem-ttl-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+/* Smart Clarifier Cards */
+.fox-clarify-card {
+  margin: 10px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: #121215;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-theme="light"] .fox-clarify-card {
+  background: #f6f6f8;
+  border-color: rgba(0, 0, 0, 0.09);
+}
+.clarify-head {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.clarify-q {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.clarify-q-label {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.clarify-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.clarify-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.clarify-chip.is-selected {
+  background: #ffffff;
+  color: #0a0a0c;
+  border-color: #ffffff;
+}
+[data-theme="light"] .clarify-chip {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+[data-theme="light"] .clarify-chip.is-selected {
+  background: #111114;
+  color: #ffffff;
+  border-color: #111114;
+}
+.clarify-foot {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.clarify-custom-input {
+  flex: 1;
+  min-width: 160px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 13px;
+}
+.clarify-submit-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  color: #0a0a0c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-theme="light"] .clarify-submit-btn {
+  background: #111114;
+  color: #ffffff;
+}
+
+/* One-Tap Extract Actions */
+.smart-extract-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 6px;
+}
+.smart-extract-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-dim);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.smart-extract-chip:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+}
+[data-theme="light"] .smart-extract-chip {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Weekly Fox Quests in Wardrobe */
+.wardrobe-quests-card {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+[data-theme="light"] .wardrobe-quests-card {
+  background: #f5f5f7;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+.wardrobe-quests-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.wardrobe-quests-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wardrobe-quests-sub {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.wardrobe-quests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wq-info {
+  min-width: 0;
+}
+.wq-title {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.wq-desc {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.wq-badge {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.wq-claimed {
+  opacity: 0.65;
+}
+.wq-claim-btn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  color: #0a0a0c;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+
+/* =========================================================
+   v17.0.1 — First-Visit Telegram Mini Popup, Responsive Memory Row,
+   Feynman Clarity Meter & Submitted Clarifier State
+   ========================================================= */
+.mem-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mem-add-row #newMemoryInput {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.fox-clarify-card.is-submitted {
+  opacity: 0.72;
+}
+.fox-clarify-card.is-submitted .clarify-chip {
+  cursor: default;
+}
+
+/* Feynman Clarity Meter */
+.feynman-clarity-bar {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+[data-theme="light"] .feynman-clarity-bar {
+  background: rgba(0, 0, 0, 0.035);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+.feynman-clarity-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+}
+.feynman-clarity-head strong {
+  color: var(--text);
+}
+.feynman-clarity-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+[data-theme="light"] .feynman-clarity-track {
+  background: rgba(0, 0, 0, 0.09);
+}
+.feynman-clarity-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="light"] .feynman-clarity-fill {
+  background: #111114;
+}
+
+/* First-visit Telegram Channel Mini Popup */
+.tg-promo-card {
+  display: none;
+  position: fixed;
+  right: 16px;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 950;
+  width: min(332px, calc(100vw - 32px));
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: rgba(18, 18, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tg-promo-card.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+[data-theme="light"] .tg-promo-card {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.14);
+}
+.tg-promo-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.tg-promo-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.tg-promo-close:active {
+  transform: scale(0.93);
+}
+[data-theme="light"] .tg-promo-close {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #111114;
+}
+.tg-promo-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding-right: 36px;
+  margin-bottom: 12px;
+}
+.tg-promo-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #229ed9;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tg-promo-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+.tg-promo-desc {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--text-dim);
+}
+.tg-promo-actions {
+  display: flex;
+}
+.tg-promo-link {
+  width: 100%;
+  height: 38px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0c;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.tg-promo-link:hover {
+  opacity: 0.92;
+}
+.tg-promo-link:active {
+  transform: scale(0.98);
+}
+[data-theme="light"] .tg-promo-link {
+  background: #111114;
+  color: #ffffff;
+}
+@media (max-width: 520px) {
+  .tg-promo-card {
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}

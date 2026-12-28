@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
   }
   const sess = await getSessionFromReqAsync(req);
   if (!sess) {
-    res.status(401).json({ authenticated: false });
+    res.status(200).json({ authenticated: false });
     return;
   }
   const [quota, imageQuota, referral] = await Promise.all([

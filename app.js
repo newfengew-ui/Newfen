@@ -841,15 +841,42 @@
       }
     }
   }
-  function addMemoryFact(fact) {
+  function pruneExpiredMemory() {
+    const now = Date.now();
+    const before = state.memory.length;
+    state.memory = state.memory.filter(m => !m.expiresAt || m.expiresAt > now);
+    if (state.memory.length !== before) saveMemory();
+    return state.memory;
+  }
+  function formatMemTtl(expiresAt) {
+    if (!expiresAt) return '';
+    const diffMs = expiresAt - Date.now();
+    if (diffMs <= 0) return 'истёк';
+    const hrs = Math.ceil(diffMs / 3600000);
+    if (hrs < 24) return `ещё ${hrs} ч.`;
+    const days = Math.ceil(diffMs / 86400000);
+    return `ещё ${days} дн.`;
+  }
+  function addMemoryFact(fact, ttlDays) {
     const clean = String(fact || '').trim(); if (!clean) return;
+    pruneExpiredMemory();
     if (state.memory.some(m => m.text.toLowerCase() === clean.toLowerCase())) { showToast('Уже есть в памяти'); return; }
-    state.memory.unshift({ id: uid(), text: clean, ts: Date.now() }); saveMemory(); renderMemoryList(); showToast('Сохранено в память Fox AI');
+    const days = Number(ttlDays) || 0;
+    const expiresAt = days > 0 ? (Date.now() + days * 86400000) : null;
+    state.memory.unshift({ id: uid(), text: clean, ts: Date.now(), expiresAt });
+    saveMemory(); renderMemoryList();
+    if (typeof window.__foxTrackQuest === 'function') window.__foxTrackQuest('memory');
+    showToast(expiresAt ? `Сохранено в память (${formatMemTtl(expiresAt)})` : 'Сохранено в память Fox AI');
   }
   function renderMemoryList() {
     const list = $('memoryList');
+    if (!list) return;
+    pruneExpiredMemory();
     if (!state.memory.length) { list.innerHTML = '<div style="font-size:13px;color:var(--text-dim);padding:12px 4px;text-align:center;">Пока нет сохранённых фактов</div>'; return; }
-    list.innerHTML = state.memory.map(item => `<div class="mem-item"><span>${escapeHtml(item.text)}</span><button class="icon-btn" data-del-mem="${escapeHtml(item.id)}" style="min-width:34px;min-height:34px;width:34px;height:34px;" aria-label="Удалить факт">×</button></div>`).join('');
+    list.innerHTML = state.memory.map(item => {
+      const ttlBadge = item.expiresAt ? `<span class="mem-ttl-badge">${escapeHtml(formatMemTtl(item.expiresAt))}</span>` : '';
+      return `<div class="mem-item"><div class="mem-item-body"><span>${escapeHtml(item.text)}</span>${ttlBadge}</div><button class="icon-btn" data-del-mem="${escapeHtml(item.id)}" style="min-width:34px;min-height:34px;width:34px;height:34px;" aria-label="Удалить факт">×</button></div>`;
+    }).join('');
   }
 
   /* ==================== SECURE SERVER API ROUTING (v7.0) ==================== */
@@ -922,7 +949,7 @@
       formatPreset: state.formatPreset,
       customPrompt: (state.settings.customPrompt || '').trim(),
       projectContext,
-      memory: (!state.incognito && state.memory.length) ? state.memory.slice(0, 15).map(m => m.text) : [],
+      memory: (!state.incognito && pruneExpiredMemory().length) ? state.memory.slice(0, 15).map(m => m.text) : [],
       summary,
       messages: outMsgs,
       isContinuation: !!isContinue,
@@ -1467,6 +1494,22 @@
               ? `<div class="map-days"><button class="viz-pill active" data-map-day="${mapId}:all">Все</button>${days.map(d => `<button class="viz-pill" data-map-day="${mapId}:${escapeHtml(String(d))}">День ${escapeHtml(String(d))}</button>`).join('')}</div>`
               : '';
             return hold(`<div class="v16-card" data-map-id="${mapId}"><div class="v16-head"><span>${escapeHtml(mp.title || 'Интерактивная карта')}</span><div style="display:flex;gap:5px;"><button class="code-btn" data-map-zoom="${mapId}:1">+</button><button class="code-btn" data-map-zoom="${mapId}:-1">−</button></div></div>${dayBtns}<div class="v16-body"><div class="map-stage" id="mapStage_${mapId}">${renderFoxMapSvg(mapId)}</div><div class="map-info" id="mapInfo_${mapId}"><strong>1. ${escapeHtml(pts[0].name)}</strong>${pts[0].note ? ' — ' + escapeHtml(pts[0].note) : ''}</div></div></div>`);
+          }
+        } catch (e) {}
+      }
+
+      if (!isOpenLive && lang === 'clarify') {
+        try {
+          const cf = JSON.parse(cleanCode);
+          const qs = Array.isArray(cf.questions) ? cf.questions.slice(0, 4) : [];
+          if (qs.length) {
+            const cTitle = escapeHtml(cf.title || 'Уточним пару деталей');
+            const rowsHtml = qs.map((q, qi) => {
+              const opts = Array.isArray(q.options) ? q.options.slice(0, 5) : [];
+              const chips = opts.map(opt => `<button type="button" class="clarify-chip" data-clarify-q="${qi}" data-clarify-val="${escapeHtml(String(opt))}">${escapeHtml(String(opt))}</button>`).join('');
+              return `<div class="clarify-q" data-clarify-label="${escapeHtml(String(q.label || ('Вопрос ' + (qi + 1))))}"><div class="clarify-q-label">${escapeHtml(String(q.label || ''))}</div><div class="clarify-chips">${chips}</div></div>`;
+            }).join('');
+            return stash(`<div class="fox-clarify-card"><div class="clarify-head">${cTitle}</div>${rowsHtml}<div class="clarify-foot"><input type="text" class="clarify-custom-input" placeholder="Своё уточнение (необязательно)..."><button type="button" class="clarify-submit-btn">Показать точный ответ</button></div></div>`);
           }
         } catch (e) {}
       }
@@ -2469,7 +2512,7 @@
       if (!data || typeof data !== 'object' || !Array.isArray(data.chats)) throw new Error('отсутствует обязательный массив chats');
       if (data.version && (typeof data.version !== 'number' || data.version > 10)) throw new Error('неподдерживаемая версия бэкапа');
       const cleanChats = data.chats.slice(0, MAX_BACKUP_CHATS).map(validateChatStructure).filter(Boolean);
-      const cleanMemory = Array.isArray(data.memory) ? data.memory.slice(0, 200).filter(m => m && typeof m.text === 'string' && m.text.trim()).map(m => ({ id: safeId(m.id), text: m.text.trim().slice(0, 500), ts: Number(m.ts) || Date.now() })) : [];
+      const cleanMemory = Array.isArray(data.memory) ? data.memory.slice(0, 200).filter(m => m && typeof m.text === 'string' && m.text.trim()).map(m => ({ id: safeId(m.id), text: m.text.trim().slice(0, 500), ts: Number(m.ts) || Date.now(), expiresAt: Number(m.expiresAt) > 0 ? Number(m.expiresAt) : null })) : [];
       const cleanBookmarks = Array.isArray(data.bookmarks) ? data.bookmarks.slice(0, 300).filter(b => b && typeof b.text === 'string' && b.text.trim()).map(b => ({ id: safeId(b.id), msgId: safeId(b.msgId), chatTitle: String(b.chatTitle || 'Fox AI').slice(0, 120), text: b.text.slice(0, 2000), ts: Number(b.ts) || Date.now() })) : [];
       const cleanPrompts = Array.isArray(data.prompts) ? data.prompts.slice(0, 100).filter(p => p && typeof p.title === 'string' && typeof p.text === 'string').map(p => ({ id: safeId(p.id), title: p.title.slice(0, 100), text: p.text.slice(0, 3000) })) : [];
       const totalMsgs = cleanChats.reduce((s, c) => s + c.messages.length, 0);
@@ -2488,7 +2531,7 @@
         { label: 'Объединить', cls: 'btn-secondary', onClick: () => {
           const existingIds = new Set(state.chats.map(c => c.id));
           for (const c of cleanChats) { if (existingIds.has(c.id)) c.id = uid(); state.chats.push(c); }
-          if (cleanMemory.length) { for (const m of cleanMemory) if (!state.memory.some(x => x.text === m.text)) state.memory.push({ id: uid(), text: m.text, ts: m.ts }); saveMemory(); }
+          if (cleanMemory.length) { for (const m of cleanMemory) if (!state.memory.some(x => x.text === m.text)) state.memory.push({ id: uid(), text: m.text, ts: m.ts, expiresAt: m.expiresAt || null }); pruneExpiredMemory(); saveMemory(); }
           if (cleanBookmarks.length) { for (const b of cleanBookmarks) state.bookmarks.push({ id: uid(), msgId: b.msgId, chatTitle: b.chatTitle, text: b.text, ts: b.ts }); saveBookmarks(); }
           if (cleanPrompts.length) { for (const p of cleanPrompts) if (!state.prompts.some(x => x.title === p.title && x.text === p.text)) state.prompts.push({ id: uid(), title: p.title, text: p.text }); savePrompts(); }
           saveChats(true); renderAll(); closeModal('dialogModal'); showToast('Данные объединены');
@@ -3876,7 +3919,6 @@
       $('drawerFiltersPanel').classList.add('open');
       openDrawer();
     });
-
     $('swFoxCompanion').addEventListener('click', () => { haptic(8); state.settings.foxCompanion = state.settings.foxCompanion === false; applySettings(); });
 
     const selPop = $('selAskPop'); let lastSelectedQuote = '';
@@ -4035,7 +4077,7 @@
 
     $('btnMemAccept').addEventListener('click', () => { if (state.suggestedMemory) addMemoryFact(state.suggestedMemory); state.suggestedMemory = null; elMemSuggestBar.classList.remove('show'); });
     $('btnMemDismiss').addEventListener('click', () => { state.suggestedMemory = null; elMemSuggestBar.classList.remove('show'); });
-    $('btnAddMemory').addEventListener('click', () => { const inp = $('newMemoryInput'); if (inp.value.trim()) { addMemoryFact(inp.value.trim()); inp.value = ''; } });
+    $('btnAddMemory').addEventListener('click', () => { const inp = $('newMemoryInput'); const ttlEl = $('newMemoryTtl'); if (inp.value.trim()) { addMemoryFact(inp.value.trim(), ttlEl ? Number(ttlEl.value) : 0); inp.value = ''; } });
     $('memoryList').addEventListener('click', e => { const del = e.target.closest('[data-del-mem]'); if (!del) return; state.memory = state.memory.filter(m => m.id !== del.dataset.delMem); saveMemory(); renderMemoryList(); });
 
     $('btnExportPdf').addEventListener('click', exportChatPdfPrint);
@@ -5005,7 +5047,7 @@
           const snap = data.snapshot;
           const cleanChats = snap.chats.slice(0, MAX_BACKUP_CHATS).map(validateChatStructure).filter(Boolean);
           if (cleanChats.length) { state.chats = cleanChats; state.activeChatId = cleanChats[0].id; }
-          if (Array.isArray(snap.memory)) { state.memory = snap.memory.slice(0, 200).filter(m => m && typeof m.text === 'string').map(m => ({ id: safeId(m.id), text: m.text.slice(0, 500), ts: Number(m.ts) || Date.now() })); saveMemory(); }
+          if (Array.isArray(snap.memory)) { state.memory = snap.memory.slice(0, 200).filter(m => m && typeof m.text === 'string').map(m => ({ id: safeId(m.id), text: m.text.slice(0, 500), ts: Number(m.ts) || Date.now(), expiresAt: Number(m.expiresAt) > 0 ? Number(m.expiresAt) : null })); pruneExpiredMemory(); saveMemory(); }
           if (Array.isArray(snap.bookmarks)) { state.bookmarks = snap.bookmarks.slice(0, 300).filter(b => b && typeof b.text === 'string').map(b => ({ id: safeId(b.id), msgId: safeId(b.msgId), chatTitle: String(b.chatTitle || 'Fox AI').slice(0, 120), text: b.text.slice(0, 2000), ts: Number(b.ts) || Date.now() })); saveBookmarks(); }
           if (Array.isArray(snap.prompts)) { state.prompts = snap.prompts.slice(0, 100).filter(p => p && typeof p.title === 'string' && typeof p.text === 'string').map(p => ({ id: safeId(p.id), title: p.title.slice(0, 100), text: p.text.slice(0, 3000) })); savePrompts(); }
           if (snap.settings && typeof snap.settings === 'object') { state.settings = sanitizeSettingsObj(snap.settings); applySettings(); }
@@ -7120,4 +7162,425 @@
   }
 
   bootstrap();
+
+
+  /* ==================== v17.0.1 PACK 1 (POLISHED) + FIRST-VISIT TELEGRAM PROMO ==================== */
+  (function initV17Polished() {
+    const QUEST_LS_KEY = 'fox_ai_weekly_quests_v17';
+    const TG_PROMO_KEY = 'fox_ai_tg_promo_dismissed_v1';
+    const QUEST_DEFS = [
+      { id: 'feynman', title: 'Учи лису (Фейнман)', desc: 'Объясни лисе любую тему своими словами', target: 1 },
+      { id: 'memory', title: 'Умная память', desc: 'Сохрани факт или временную заметку в память', target: 1 },
+      { id: 'action', title: 'Живое действие', desc: 'Используй умную кнопку под ответом или уточнение', target: 1 }
+    ];
+
+    /* ---------- 1. First-visit Telegram Channel Mini Popup ---------- */
+    (function initTgPromo() {
+      const card = $('tgPromoCard');
+      const closeBtn = $('btnCloseTgPromo');
+      const openLink = $('btnOpenTgPromo');
+      if (!card) return;
+      let dismissed = false;
+      try { dismissed = localStorage.getItem(TG_PROMO_KEY) === '1'; } catch (_) {}
+      if (dismissed) return;
+
+      function dismissForever() {
+        try { localStorage.setItem(TG_PROMO_KEY, '1'); } catch (_) {}
+        card.classList.remove('is-open');
+        card.setAttribute('aria-hidden', 'true');
+        setTimeout(() => { card.style.display = 'none'; }, 280);
+      }
+
+      if (closeBtn) closeBtn.addEventListener('click', dismissForever);
+      if (openLink) openLink.addEventListener('click', dismissForever);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && card.classList.contains('is-open')) dismissForever();
+      });
+
+      setTimeout(() => {
+        let already = false;
+        try { already = localStorage.getItem(TG_PROMO_KEY) === '1'; } catch (_) {}
+        if (already) return;
+        card.style.display = 'block';
+        requestAnimationFrame(() => {
+          card.classList.add('is-open');
+          card.setAttribute('aria-hidden', 'false');
+          if (window.FoxMotion && typeof window.FoxMotion.motionSpring === 'function') {
+            window.FoxMotion.motionSpring(card, { opacity: [0, 1], y: [20, 0], scale: [0.96, 1] }, { stiffness: 420, damping: 28 });
+          }
+        });
+      }, 1200);
+    })();
+
+    /* ---------- 2. Memory Enter-key submit ---------- */
+    const memInp = $('newMemoryInput');
+    if (memInp) {
+      memInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          const btn = $('btnAddMemory');
+          if (btn) btn.click();
+        }
+      });
+    }
+
+    /* ---------- 3. Weekly Fox Quests ---------- */
+    function getWeekKey() {
+      const d = new Date();
+      const jan1 = new Date(d.getFullYear(), 0, 1);
+      const week = Math.ceil((((d - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+      return `${d.getFullYear()}-W${week}`;
+    }
+
+    function loadQuests() {
+      const wk = getWeekKey();
+      let q = lsGet(QUEST_LS_KEY, null);
+      if (!q || q.week !== wk) {
+        q = { week: wk, progress: { feynman: 0, memory: 0, action: 0 }, claimed: {} };
+        lsSet(QUEST_LS_KEY, q);
+      }
+      return q;
+    }
+
+    function saveQuests(q) {
+      lsSet(QUEST_LS_KEY, q);
+    }
+
+    function renderQuests() {
+      const listEl = $('wardrobeQuestsList');
+      const progEl = $('wardrobeQuestsProgress');
+      if (!listEl) return;
+      const q = loadQuests();
+      let doneCount = 0;
+      listEl.innerHTML = QUEST_DEFS.map(def => {
+        const cur = Math.min(def.target, Number(q.progress[def.id] || 0));
+        const isDone = cur >= def.target;
+        const isClaimed = !!q.claimed[def.id];
+        if (isDone) doneCount++;
+        const actionHtml = isClaimed
+          ? '<span class="wq-badge wq-claimed">Получено</span>'
+          : isDone
+            ? `<button type="button" class="wq-claim-btn" data-claim-quest="${def.id}">+1 сундук</button>`
+            : `<span class="wq-badge">${cur} / ${def.target}</span>`;
+        return `<div class="wq-row${isDone ? ' is-done' : ''}"><div class="wq-info"><div class="wq-title">${escapeHtml(def.title)}</div><div class="wq-desc">${escapeHtml(def.desc)}</div></div>${actionHtml}</div>`;
+      }).join('');
+      if (progEl) progEl.textContent = `${doneCount} / ${QUEST_DEFS.length}`;
+    }
+
+    window.__foxTrackQuest = function (questId) {
+      if (!questId) return;
+      const q = loadQuests();
+      const def = QUEST_DEFS.find(d => d.id === questId);
+      if (!def) return;
+      const prev = Number(q.progress[questId] || 0);
+      if (prev >= def.target) return;
+      q.progress[questId] = prev + 1;
+      saveQuests(q);
+      renderQuests();
+      if (q.progress[questId] >= def.target) {
+        showToast(`Квест выполнен: «${def.title}» — забери сундук в гардеробе!`);
+      }
+    };
+
+    document.addEventListener('click', (e) => {
+      const claimBtn = e.target && e.target.closest ? e.target.closest('[data-claim-quest]') : null;
+      if (!claimBtn) return;
+      const qid = claimBtn.dataset.claimQuest;
+      const q = loadQuests();
+      const def = QUEST_DEFS.find(d => d.id === qid);
+      if (!def || (q.progress[qid] || 0) < def.target || q.claimed[qid]) return;
+      q.claimed[qid] = true;
+      saveQuests(q);
+      const ws = loadWardrobeState();
+      ws.bonusChests = (Number(ws.bonusChests) || 0) + 1;
+      saveWardrobeState(ws);
+      renderQuests();
+      if (typeof renderWardrobeModal === 'function') renderWardrobeModal();
+      if (typeof updateWardrobeBadges === 'function') updateWardrobeBadges();
+      if (window.FoxMotion && typeof window.FoxMotion.burstParticles === 'function') {
+        window.FoxMotion.burstParticles(claimBtn, { count: 16 });
+      }
+      showToast('+1 секретный сундук за квест!');
+    });
+
+    const wModal = $('foxWardrobeModal');
+    if (wModal) {
+      const obs = new MutationObserver(() => {
+        if (wModal.classList.contains('open') || wModal.classList.contains('active') || wModal.classList.contains('show')) {
+          renderQuests();
+        }
+      });
+      obs.observe(wModal, { attributes: true, attributeFilter: ['class'] });
+    }
+    renderQuests();
+
+    /* ---------- 4. Teach the Fox (Feynman Mode) ---------- */
+    const btnTeachFox = $('btnTeachFoxStart');
+    if (btnTeachFox) {
+      btnTeachFox.addEventListener('click', () => {
+        if (typeof closeModal === 'function') closeModal('foxWardrobeModal');
+        const inp = $('composerInput');
+        if (!inp) return;
+        inp.value = '[Режим Фейнмана: Учи лису] Хочу объяснить тебе тему: ';
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        showToast('Допиши тему и объясни её лисе своими словами');
+      });
+    }
+
+    // Track Feynman quest honestly when the user actually sends a Feynman message
+    const sendBtnRef = $('btnSend');
+    const compRef = $('composerInput');
+    function checkFeynmanOnSend() {
+      if (compRef && compRef.value && compRef.value.includes('[Режим Фейнмана:')) {
+        window.__foxTrackQuest('feynman');
+      }
+    }
+    if (sendBtnRef) sendBtnRef.addEventListener('click', checkFeynmanOnSend, true);
+    if (compRef) {
+      compRef.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) checkFeynmanOnSend();
+      }, true);
+    }
+
+    /* ---------- 5. Smart Clarifier Cards (with Enter + submit lock) ---------- */
+    function submitClarifyCard(card) {
+      if (!card || card.classList.contains('is-submitted')) return;
+      const parts = [];
+      card.querySelectorAll('.clarify-q').forEach(qBox => {
+        const sel = qBox.querySelector('.clarify-chip.is-selected');
+        if (sel) parts.push(`${qBox.dataset.clarifyLabel}: ${sel.dataset.clarifyVal}`);
+      });
+      const customInp = card.querySelector('.clarify-custom-input');
+      const customVal = customInp ? customInp.value.trim() : '';
+      if (customVal) parts.push(customVal);
+      if (!parts.length) {
+        showToast('Выбери хотя бы один вариант или впиши уточнение');
+        return;
+      }
+      card.classList.add('is-submitted');
+      const btn = card.querySelector('.clarify-submit-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Отправлено ✓'; }
+      if (customInp) customInp.disabled = true;
+      window.__foxTrackQuest('action');
+      const inp = $('composerInput');
+      const sendBtn = $('btnSend');
+      if (inp) {
+        inp.value = 'Уточнения: ' + parts.join('; ') + '. Теперь дай точный ответ.';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        setTimeout(() => { if (sendBtn && !sendBtn.disabled) sendBtn.click(); }, 30);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const chip = e.target && e.target.closest ? e.target.closest('.clarify-chip') : null;
+      if (chip) {
+        const card = chip.closest('.fox-clarify-card');
+        if (card && card.classList.contains('is-submitted')) return;
+        const qBox = chip.closest('.clarify-q');
+        if (qBox) {
+          qBox.querySelectorAll('.clarify-chip.is-selected').forEach(c => c.classList.remove('is-selected'));
+          chip.classList.add('is-selected');
+        }
+        return;
+      }
+      const submitBtn = e.target && e.target.closest ? e.target.closest('.clarify-submit-btn') : null;
+      if (submitBtn) submitClarifyCard(submitBtn.closest('.fox-clarify-card'));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('clarify-custom-input')) {
+        e.preventDefault();
+        submitClarifyCard(e.target.closest('.fox-clarify-card'));
+      }
+    });
+
+    /* ---------- 6. One-Tap Extract Actions + Feynman Clarity Bar ---------- */
+    const RU_MONTHS = {
+      'январ': 1, 'феврал': 2, 'март': 3, 'апрел': 4, 'ма': 5, 'июн': 6,
+      'июл': 7, 'август': 8, 'сентябр': 9, 'октябр': 10, 'ноябр': 11, 'декабр': 12
+    };
+
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function escapeIcsText(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\r?\n/g, '\\n');
+    }
+
+    function extractDateForIcs(text) {
+      const iso = text.match(/\b(202[5-9])-(\d{2})-(\d{2})\b/);
+      if (iso) return { y: Number(iso[1]), m: Number(iso[2]), d: Number(iso[3]) };
+      const ru = text.match(/\b(\d{1,2})\.(\d{2})\.(202[5-9])\b/);
+      if (ru) return { y: Number(ru[3]), m: Number(ru[2]), d: Number(ru[1]) };
+      const ruWord = text.match(/(?:^|[^\d])(\d{1,2})\s+(январ[яь]|феврал[яь]|март[а]?|апрел[яь]|ма[яй]|июн[яь]|июл[яь]|август[а]?|сентябр[яь]|октябр[яь]|ноябр[яь]|декабр[яь])(?![а-яёa-z0-9])/i);
+      if (ruWord) {
+        const day = Number(ruWord[1]);
+        const word = ruWord[2].toLowerCase();
+        const key = Object.keys(RU_MONTHS).find(k => word.startsWith(k));
+        if (key && day >= 1 && day <= 31) {
+          const now = new Date();
+          let year = now.getFullYear();
+          const m = RU_MONTHS[key];
+          if (m < now.getMonth() + 1) year += 1;
+          return { y: year, m, d: day };
+        }
+      }
+      if (/послезавтра/i.test(text)) {
+        const t = new Date(Date.now() + 2 * 86400000);
+        return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+      }
+      if (/завтра/i.test(text)) {
+        const t = new Date(Date.now() + 86400000);
+        return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+      }
+      if (/сегодня\s+в\s+\d/i.test(text)) {
+        const t = new Date();
+        return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+      }
+      return null;
+    }
+
+    function buildIcsFromText(text) {
+      const dt = extractDateForIcs(text) || (() => {
+        const t = new Date(Date.now() + 86400000);
+        return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+      })();
+      const tm = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      const hh = tm ? Number(tm[1]) : 10;
+      const mm = tm ? Number(tm[2]) : 0;
+      const pad = n => String(n).padStart(2, '0');
+      const start = `${dt.y}${pad(dt.m)}${pad(dt.d)}T${pad(hh)}${pad(mm)}00`;
+      const end = `${dt.y}${pad(dt.m)}${pad(dt.d)}T${pad(Math.min(23, hh + 1))}${pad(mm)}00`;
+      const firstLine = (text.split('\n').find(l => l.trim().length > 3) || 'Событие Fox AI').replace(/[#*_`]/g, '').trim().slice(0, 80);
+      return [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Fox AI//One-Tap Calendar//RU',
+        'BEGIN:VEVENT',
+        `UID:foxai-${Date.now()}@foxai`,
+        `DTSTAMP:${start}`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:${escapeIcsText(firstLine)}`,
+        `DESCRIPTION:${escapeIcsText(text.slice(0, 600))}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+    }
+
+    function enhanceAssistantFooters() {
+      const container = $('chatContainer');
+      if (!container) return;
+      container.querySelectorAll('.msg-footer').forEach(footer => {
+        if (footer.dataset.v17Enhanced) return;
+        // Assistant footers always contain [data-regen-msg]; user footers do not
+        if (!footer.querySelector('[data-regen-msg]')) {
+          footer.dataset.v17Enhanced = '1';
+          return;
+        }
+        const msgEl = footer.closest('.msg, .msg-row, .message');
+        if (!msgEl) return;
+        const bodyEl = msgEl.querySelector('.md-body, .msg-body, .msg-content, .bubble');
+        if (!bodyEl) return;
+        // Skip clarifier-only cards
+        if (bodyEl.querySelector('.fox-clarify-card')) {
+          footer.dataset.v17Enhanced = '1';
+          return;
+        }
+        const rawText = (bodyEl.innerText || '').trim();
+        if (rawText.length < 30) {
+          footer.dataset.v17Enhanced = '1';
+          return;
+        }
+
+        // Render Feynman Clarity meter if present in response
+        const clarityMatch = rawText.match(/Ясность объяснения:\s*(\d{1,3})\s*%/i);
+        if (clarityMatch && !bodyEl.querySelector('.feynman-clarity-bar')) {
+          const pct = Math.max(0, Math.min(100, Number(clarityMatch[1])));
+          const bar = document.createElement('div');
+          bar.className = 'feynman-clarity-bar';
+          bar.innerHTML = `<div class="feynman-clarity-head"><span>Понимание лисы</span><strong>${pct}%</strong></div><div class="feynman-clarity-track"><div class="feynman-clarity-fill" style="width:${pct}%"></div></div>`;
+          bodyEl.appendChild(bar);
+        }
+
+        const actions = [];
+        if (extractDateForIcs(rawText) || /\b([01]?\d|2[0-3]):[0-5]\d\b/.test(rawText)) {
+          actions.push({ type: 'ics', label: 'В календарь (.ics)' });
+        }
+        const listItems = bodyEl.querySelectorAll('li');
+        if (listItems.length >= 3) {
+          actions.push({ type: 'checklist', label: 'Копировать чеклист' });
+        }
+        const tbl = bodyEl.querySelector('table');
+        if (tbl && tbl.querySelectorAll('tr').length >= 2) {
+          actions.push({ type: 'csv', label: 'Таблица (.csv)' });
+        }
+
+        footer.dataset.v17Enhanced = '1';
+        if (!actions.length) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'smart-extract-bar';
+        actions.slice(0, 2).forEach(act => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'smart-extract-chip';
+          btn.textContent = act.label;
+          btn.addEventListener('click', () => {
+            window.__foxTrackQuest('action');
+            if (act.type === 'ics') {
+              downloadTextFile('fox-ai-event.ics', buildIcsFromText(rawText), 'text/calendar;charset=utf-8');
+              showToast('Событие .ics скачано');
+            } else if (act.type === 'checklist') {
+              const md = Array.from(listItems).map(li => `- [ ] ${li.innerText.trim()}`).join('\n');
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(md).then(() => showToast('Чеклист скопирован в буфер')).catch(() => {
+                  downloadTextFile('fox-ai-checklist.md', md, 'text/markdown;charset=utf-8');
+                  showToast('Чеклист .md скачан');
+                });
+              } else {
+                downloadTextFile('fox-ai-checklist.md', md, 'text/markdown;charset=utf-8');
+                showToast('Чеклист .md скачан');
+              }
+            } else if (act.type === 'csv' && tbl) {
+              const rows = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+                Array.from(tr.querySelectorAll('th,td')).map(td => `"${td.innerText.replace(/"/g, '""').trim()}"`).join(',')
+              ).join('\n');
+              downloadTextFile('fox-ai-table.csv', '\uFEFF' + rows, 'text/csv;charset=utf-8');
+              showToast('Таблица .csv скачана');
+            }
+          });
+          wrap.appendChild(btn);
+        });
+        footer.appendChild(wrap);
+      });
+    }
+
+    const chatEl = $('chatContainer');
+    if (chatEl) {
+      let enhTimer = null;
+      const eObs = new MutationObserver(() => {
+        clearTimeout(enhTimer);
+        enhTimer = setTimeout(enhanceAssistantFooters, 140);
+      });
+      eObs.observe(chatEl, { childList: true, subtree: true });
+      setTimeout(enhanceAssistantFooters, 250);
+    }
+  })();
+
 })();
