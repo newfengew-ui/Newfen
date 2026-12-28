@@ -92,6 +92,7 @@
       <button class="icon-btn" id="btnSearchNext" aria-label="Следующее совпадение" style="min-width:34px;min-height:34px;width:34px;height:34px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
       <button class="icon-btn" id="btnSearchClose" aria-label="Закрыть поиск" style="min-width:34px;min-height:34px;width:34px;height:34px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
+    <div class="chat-read-progress" id="chatReadProgress" aria-hidden="true"></div>
   </header>
 
   <main class="chat-scroll" id="chatScroll">
@@ -128,7 +129,7 @@
       </div>
 
       <div class="composer-status" id="composerStatus" aria-live="polite">
-        <span style="display:inline-flex;align-items:center;"><img class="stream-fox-mini" id="streamFoxMini" alt=""><span class="gen-dot" style="display:inline-block;margin-right:6px;"></span><span id="composerStatusText">Подготовка запроса…</span></span>
+        <span style="display:inline-flex;align-items:center;"><span class="stream-fox-mini" id="streamFoxMini" aria-hidden="true"></span><span class="gen-dot" style="display:inline-block;margin-right:6px;"></span><span id="composerStatusText">Подготовка запроса…</span></span>
         <button class="code-btn" id="btnStopGenInline" aria-label="Остановить генерацию">Стоп</button>
       </div>
 
@@ -355,6 +356,12 @@
           </div>
           <div class="quota-track" style="margin:6px 0 8px;"><div class="quota-fill" id="foxEvoFill" style="width:0%"></div></div>
           <div class="fox-skins-row" id="foxSkinsRow"></div>
+          <div class="fox-wardrobe-entry">
+            <button type="button" class="code-btn primary" id="btnOpenWardrobeSettings" style="flex:1;height:36px;justify-content:center;gap:6px;">
+              <span>Гардероб и сундуки</span>
+              <span class="chest-count-pill" id="settingsChestBadge">2</span>
+            </button>
+          </div>
           <button type="button" class="code-btn" id="btnOpenWrapped" style="width:100%;height:34px;justify-content:center;margin-top:8px;">Итоги месяца · Fox Wrapped</button>
         </div>
       </div>
@@ -1136,6 +1143,73 @@
     <button type="button" class="code-btn" id="btnWrappedPrev" style="height:38px;min-width:90px;justify-content:center;">← Назад</button>
     <button type="button" class="code-btn primary" id="btnWrappedDownload" style="height:38px;justify-content:center;">Карточка PNG</button>
     <button type="button" class="code-btn" id="btnWrappedNext" style="height:38px;min-width:90px;justify-content:center;">Далее →</button>
+  </div>
+</div>
+
+
+<!-- ==================== v16.0 FOX WARDROBE & MYSTERY CHEST MODAL ==================== -->
+<div class="modal-backdrop" id="foxWardrobeModal" role="dialog" aria-modal="true" aria-label="Гардероб лисы и сундуки">
+  <div class="sheet wardrobe-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span>Гардероб лисы</span>
+        <span class="wardrobe-col-count" id="wardrobeColCount">0 / 16</span>
+      </div>
+      <button type="button" class="icon-btn" data-close-modal="foxWardrobeModal" aria-label="Закрыть гардероб" style="width:38px;height:38px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <div class="wardrobe-stage-card">
+      <div class="wardrobe-fox-preview" id="wardrobeFoxPreview" role="button" tabindex="0" title="Нажмите на лису"></div>
+      <div class="wardrobe-stage-meta">
+        <div class="wardrobe-fox-title" id="wardrobeFoxRank">Ур. 1 · Лисёнок</div>
+        <div class="wardrobe-fox-sub" id="wardrobeEquippedSummary">Без одежды · нажмите на лису для анимации</div>
+        <div class="wardrobe-stage-btns">
+          <button type="button" class="code-btn" id="btnWardrobePose">Анимация</button>
+          <button type="button" class="code-btn" id="btnWardrobeUnequipAll">Снять всё</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wardrobe-chest-banner" id="wardrobeChestBanner">
+      <div class="chest-banner-left">
+        <div class="chest-icon-box" id="chestIconBox" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M3 12h18"/><path d="M5 8V6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5V8"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <div class="chest-banner-title">Секретный сундук · <span id="wardrobeChestCount">2</span> шт.</div>
+          <div class="chest-banner-sub" id="wardrobeChestSub">Шансы: Обыч. 50% · Редк. 30% · Эпик 15% · Лег. 5%</div>
+        </div>
+      </div>
+      <div class="chest-banner-actions">
+        <button type="button" class="code-btn primary" id="btnOpenChest">Открыть</button>
+        <button type="button" class="code-btn" id="btnCraftChest" title="Обменять 45 звёздной пыли на 1 сундук">Пыль: <span id="wardrobeDustCount">0</span>/45</button>
+      </div>
+    </div>
+
+    <div class="chest-reveal-box hidden" id="chestRevealBox">
+      <div class="chest-roulette-strip" id="chestRouletteStrip"></div>
+      <div class="chest-result-card hidden" id="chestResultCard">
+        <div class="chest-result-rarity" id="chestResultRarity">РЕДКАЯ</div>
+        <div class="chest-result-preview" id="chestResultPreview"></div>
+        <div class="chest-result-name" id="chestResultName">Предмет</div>
+        <div class="chest-result-note" id="chestResultNote">Добавлено в гардероб</div>
+        <div class="chest-result-btns">
+          <button type="button" class="code-btn primary" id="btnEquipReveal">Надеть на лису</button>
+          <button type="button" class="code-btn" id="btnCloseReveal">Отлично</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wardrobe-slot-tabs" id="wardrobeSlotTabs">
+      <button type="button" class="viz-pill active" data-wslot="all">Все</button>
+      <button type="button" class="viz-pill" data-wslot="head">Голова</button>
+      <button type="button" class="viz-pill" data-wslot="eyes">Глаза</button>
+      <button type="button" class="viz-pill" data-wslot="neck">Шея</button>
+      <button type="button" class="viz-pill" data-wslot="aura">Аура</button>
+    </div>
+
+    <div class="wardrobe-grid" id="wardrobeGrid"></div>
   </div>
 </div>
 
