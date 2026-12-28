@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>404 — Страница не найдена · Fox AI</title>
+  <link rel="icon" type="image/png" href="/fox-icon-192.png">
+  <script defer src="https://cdn.jsdelivr.net/npm/animejs@5.1.0/dist/bundles/anime.umd.min.js" integrity="sha384-iPkoX31NHApkZUo1M77l5rNrymIkzvnQjSznutsIvMYvMGwEC/ZpycN6St1yfny5" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js" integrity="sha384-czaB7zH9slIhvFgUxhO8sSnYf4cnCeV2N3zOvDnNKFzRKu5AwqDKEZlCLsaQkoop" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="/404.js"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111114;
+      --surface-hover: #1a1a1f;
+      --border: rgba(255, 255, 255, 0.085);
+      --text: #f4f4f6;
+      --muted: #8e8e98;
+      --accent: #ffffff;
+      --accent-ink: #0a0a0c;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 20px);
+    }
+
+    /* Monochrome Ambient Beams (Kokonut-style restrained dark lighting) */
+    .beams {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .beams span {
+      position: absolute;
+      top: -25%;
+      width: 240px;
+      height: 150%;
+      background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.045) 48%, rgba(255,255,255,0) 100%);
+      filter: blur(42px);
+      transform: rotate(-22deg);
+      animation: beamDrift 14s ease-in-out infinite alternate;
+    }
+
+    .beams span:nth-child(1) { left: 10%; animation-delay: 0s; }
+    .beams span:nth-child(2) { left: 46%; width: 300px; opacity: 0.75; animation-delay: -5s; }
+    .beams span:nth-child(3) { left: 78%; width: 200px; opacity: 0.6; animation-delay: -9s; }
+
+    @keyframes beamDrift {
+      0% { transform: translateX(-24px) rotate(-22deg); opacity: 0.55; }
+      100% { transform: translateX(28px) rotate(-18deg); opacity: 0.95; }
+    }
+
+    .topbar, main, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(17, 17, 20, 0.85);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      letter-spacing: 0.02em;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 0 36px;
+    }
+
+    .fox-stage {
+      position: relative;
+      width: 172px;
+      height: 146px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: 14px;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .fox-stage::before {
+      content: "";
+      position: absolute;
+      inset: 14px 10px 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 72%);
+      pointer-events: none;
+    }
+
+    .fox-shadow {
+      position: absolute;
+      bottom: 6px;
+      width: 84px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 75%);
+      animation: shadowPulse 3.6s ease-in-out infinite;
+    }
+
+    .fox-img {
+      position: relative;
+      z-index: 1;
+      width: 150px;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+      transform-origin: 50% 92%;
+      filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.72));
+      animation: foxBreathe 3.6s ease-in-out infinite;
+    }
+
+    @keyframes foxBreathe {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-4px) scale(1.015, 0.99); }
+    }
+
+    @keyframes shadowPulse {
+      0%, 100% { transform: scaleX(1); opacity: 0.7; }
+      50% { transform: scaleX(0.9); opacity: 0.45; }
+    }
+
+    .fox-hint {
+      font-size: 11.5px;
+      color: #63636e;
+      margin-bottom: 12px;
+    }
+
+    .code {
+      font-size: clamp(58px, 14vw, 78px);
+      font-weight: 700;
+      letter-spacing: -0.05em;
+      line-height: 1;
+      background: linear-gradient(180deg, #ffffff 0%, #868694 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .desc {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 340px;
+      margin-bottom: 26px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-ghost {
+      background: rgba(17, 17, 20, 0.88);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    footer {
+      text-align: center;
+      padding: 12px 0;
+      font-size: 12px;
+      color: #5c5c66;
+    }
+
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .fx-dot {
+      position: fixed;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fox-img, .fox-shadow, .beams span { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="beams" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/fox-avatar.webp" alt="Fox AI">
+      <span>Fox AI</span>
+    </a>
+    <span class="status-pill">Ошибка 404</span>
+  </header>
+
+  <main>
+    <button type="button" class="fox-stage reveal-item" id="fox404Btn" aria-label="Нажмите на лису">
+      <div class="fox-shadow"></div>
+      <img class="fox-img" id="fox404Img" src="/fox-sprites/sit.webp" alt="Fox AI" width="150" height="123">
+    </button>
+    <div class="fox-hint reveal-item">Нажми на лису</div>
+    <div class="code reveal-item">404</div>
+    <h1 class="reveal-item">Страница не найдена</h1>
+    <p class="desc reveal-item">Лиса проверила все следы, но по этому адресу ничего нет. Возможно, ссылка устарела или в ней опечатка.</p>
+    <div class="actions reveal-item">
+      <a class="btn btn-primary" href="/">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+        Вернуться в Fox AI
+      </a>
+      <button type="button" class="btn btn-ghost" id="btn404Back">Назад</button>
+    </div>
+  </main>
+
+  <footer>Fox AI</footer>
+</body>
+</html>

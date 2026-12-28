@@ -10,12 +10,9 @@ async function computeSri(url) {
   return `sha384-${hash}`;
 }
 
-async function main() {
-  const htmlPath = path.join(process.cwd(), 'index.html');
-  if (!fs.existsSync(htmlPath)) {
-    console.log('[SRI] index.html not found, skipping');
-    return;
-  }
+async function processHtmlFile(filename) {
+  const htmlPath = path.join(process.cwd(), filename);
+  if (!fs.existsSync(htmlPath)) return;
   let html = fs.readFileSync(htmlPath, 'utf8');
   const tagRe = /<(script|link)\b([^>]+?(?:src|href)="(https:\/\/cdn\.jsdelivr\.net\/[^"]+)"[^>]*)>/gi;
   const matches = [...html.matchAll(tagRe)];
@@ -37,16 +34,21 @@ async function main() {
       }
       html = html.replace(fullTag, newTag);
       updated++;
-      console.log(`[SRI] Added ${sri.slice(0, 18)}... for ${url}`);
+      console.log(`[SRI] ${filename}: added ${sri.slice(0, 18)}... for ${url}`);
     } catch (err) {
-      console.warn(`[SRI] Skipped ${url}: ${err.message}`);
+      console.warn(`[SRI] ${filename}: skipped ${url}: ${err.message}`);
     }
   }
 
   if (updated > 0) {
     fs.writeFileSync(htmlPath, html, 'utf8');
-    console.log(`[SRI] Updated ${updated} external resource(s) in index.html`);
+    console.log(`[SRI] Updated ${updated} external resource(s) in ${filename}`);
   }
+}
+
+async function main() {
+  await processHtmlFile('index.html');
+  await processHtmlFile('404.html');
 }
 
 main().catch(err => {

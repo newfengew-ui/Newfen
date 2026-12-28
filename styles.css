@@ -2388,3 +2388,521 @@ html[data-theme="paper"] .chat-read-progress {
 .fox-3d-canvas { width: 100%; height: 230px; display: block; cursor: grab; }
 .fox-3d-canvas:active { cursor: grabbing; }
 .fox-3d-hint { position: absolute; bottom: 7px; right: 9px; font-size: 10.5px; color: rgba(255,255,255,0.55); pointer-events: none; }
+
+
+/* ==================== v16.1 ANTI-SLOP MODERN AI CHAT UI POLISH ==================== */
+/* Hide floating jump arrows on empty welcome screen */
+.app.is-welcome .scroll-jump-stack { display: none !important; }
+
+/* Refined Topbar & Composer (minimal monochrome dark UI) */
+html[data-theme="dark"] .topbar {
+  background: rgba(9, 9, 11, 0.84);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+html[data-theme="dark"] .composer-box {
+  background: #141417;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .composer-box:focus-within {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.composer-box.is-streaming {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 28px rgba(0, 0, 0, 0.5);
+  animation: composerCalmPulse 2.4s ease-in-out infinite;
+}
+@keyframes composerCalmPulse {
+  0%, 100% { border-color: rgba(255, 255, 255, 0.14); }
+  50% { border-color: rgba(255, 255, 255, 0.30); }
+}
+
+/* Clean User Bubbles & Assistant Canvas */
+html[data-theme="dark"] .msg-wrapper.user .msg-bubble {
+  background: #1f1f24;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Modern Spacious Welcome Screen (Zero Clutter) */
+.welcome {
+  padding-top: 28px;
+  gap: 0;
+}
+.welcome-sub {
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.58);
+  margin: 4px 0 10px;
+  letter-spacing: -0.01em;
+}
+html[data-theme="light"] .welcome-sub,
+html[data-theme="paper"] .welcome-sub { color: rgba(17, 17, 17, 0.55); }
+
+.ny-inline-caption {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 0 0 18px;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.fox-unified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  margin: 0 auto 22px;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.fox-unified-pill:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+.fox-unified-sep { opacity: 0.35; }
+.fox-unified-wardrobe { color: var(--text); font-weight: 600; }
+.chest-count-pill {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 700;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+}
+.chest-count-pill.has-chests {
+  background: #fafafa;
+  color: #09090b;
+}
+
+/* Single Clean Horizontal Prompt Chip Strip (minimal modern style) */
+.welcome-chips-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 4px;
+}
+.welcome-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.welcome-chip:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+.welcome-chip svg { opacity: 0.65; flex-shrink: 0; }
+html[data-theme="light"] .welcome-chip,
+html[data-theme="paper"] .welcome-chip {
+  border-color: rgba(0, 0, 0, 0.10);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* ==================== v16.1 HD 1080p STUDIO FOX SPRITE + PER-POSE WEARABLE OVERLAY ==================== */
+.fox-actor {
+  width: 104px;
+  height: 86px;
+  margin-left: -52px;
+  margin-top: -80px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48));
+}
+.fox-hd-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.fox-hd-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 0.11s cubic-bezier(0.22, 1, 0.36, 1);
+  image-rendering: -webkit-optimize-contrast;
+}
+.fox-hd-img.active { opacity: 1; }
+.fox-wear-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
+.fox-aura-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.fox-hd-stage .fox-hd-img { z-index: 2; }
+.fox-wear-anchor {
+  transition: transform 0.11s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==================== v16.1 CLEAN MONOCHROME WARDROBE SHEET (ZERO AI SLOP) ==================== */
+.wardrobe-sheet {
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #121215;
+}
+.wardrobe-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wardrobe-col-count {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.wardrobe-stage-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #18181c;
+  flex-shrink: 0;
+}
+.wardrobe-fox-preview {
+  width: 120px;
+  height: 100px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 60%, rgba(255,255,255,0.06), transparent 70%);
+}
+.wardrobe-fox-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.wardrobe-fox-sub { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+.wardrobe-stage-btns { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+
+.w-primary-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 38px; padding: 0 16px; border-radius: 10px; border: none;
+  background: #fafafa; color: #09090b; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s ease, transform 0.12s ease;
+}
+.w-primary-btn:hover { opacity: 0.9; }
+.w-primary-btn:active { transform: scale(0.98); }
+.w-primary-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+.w-ghost-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04); color: var(--text);
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.w-ghost-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); }
+.w-ghost-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Stacked Clean Chest Banner — ZERO squished narrow text! */
+.wardrobe-chest-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #18181c;
+  flex-shrink: 0;
+}
+.chest-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.chest-icon-box {
+  width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #f4f4f5;
+}
+.chest-banner-info { min-width: 0; flex: 1; }
+.chest-banner-title {
+  font-size: 14px; font-weight: 600; color: var(--text);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.chest-num-chip {
+  font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09); color: var(--text);
+}
+.chest-banner-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.35; }
+.chest-banner-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.chest-banner-actions .w-primary-btn { flex: 1; }
+.chest-banner-actions .w-ghost-btn { height: 38px; flex-shrink: 0; }
+
+/* Unclipped Slot Tabs */
+.wardrobe-slot-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+.wardrobe-slot-tabs::-webkit-scrollbar { display: none; }
+.w-slot-tab {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.w-slot-tab.active {
+  background: #fafafa;
+  color: #09090b;
+  border-color: #fafafa;
+  font-weight: 600;
+}
+
+/* Clean Minimalist Wardrobe Item Cards (Zero Rainbow Slop!) */
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  overflow-y: auto;
+  max-height: 38dvh;
+  padding-bottom: 6px;
+}
+@media (min-width: 520px) { .wardrobe-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.w-item-card {
+  background: #18181c;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 12px 10px;
+  gap: 6px;
+}
+.w-item-card.locked {
+  background: #141418;
+  opacity: 0.85;
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.w-item-card.rar-common,
+.w-item-card.rar-rare,
+.w-item-card.rar-epic,
+.w-item-card.rar-legendary {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+.w-item-card.equipped {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: #202026;
+  box-shadow: none;
+}
+.w-rar-line {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 600; color: var(--text-muted);
+}
+.w-rar-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+}
+.w-item-mystery {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.28);
+  font-size: 14px; font-weight: 600;
+}
+.w-item-thumb { width: 72px; height: 58px; }
+.w-item-eq-pill {
+  background: #fafafa; color: #09090b; font-size: 9.5px; font-weight: 700;
+  padding: 2px 6px; border-radius: 999px;
+}
+
+.chest-reveal-box {
+  background: #18181c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  flex-shrink: 0;
+}
+.chest-result-preview { width: 112px; height: 92px; }
+
+
+/* =========================================================
+   v16.2 — Monochrome Beams, Animated AI Input, AI Text Shimmer,
+   Morph Popovers & Anime/Motion Particle Layer
+   ========================================================= */
+
+/* 1. Subtle Monochrome Ambient Beams on Welcome screen */
+.welcome {
+  position: relative;
+  overflow: hidden;
+}
+.welcome > *:not(.kokonut-beams) {
+  position: relative;
+  z-index: 1;
+}
+.kokonut-beams {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+}
+.kokonut-beams span {
+  position: absolute;
+  top: -30%;
+  width: 220px;
+  height: 155%;
+  background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.038) 50%, rgba(255,255,255,0) 100%);
+  filter: blur(44px);
+  transform: rotate(-22deg);
+  animation: kokonutBeamDrift 16s ease-in-out infinite alternate;
+}
+.kokonut-beams span:nth-child(1) { left: 12%; animation-delay: 0s; }
+.kokonut-beams span:nth-child(2) { left: 48%; width: 280px; opacity: 0.75; animation-delay: -6s; }
+.kokonut-beams span:nth-child(3) { left: 80%; width: 190px; opacity: 0.55; animation-delay: -11s; }
+[data-theme="light"] .kokonut-beams span {
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.03) 50%, rgba(0,0,0,0) 100%);
+}
+@keyframes kokonutBeamDrift {
+  0% { transform: translateX(-22px) rotate(-22deg); opacity: 0.5; }
+  100% { transform: translateX(26px) rotate(-18deg); opacity: 0.9; }
+}
+
+/* 2. Animated AI Input (crisp focus elevation & monochrome sheen) */
+.composer-box,
+.composer-pill {
+  transition: border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.22s ease;
+}
+.composer-box:focus-within,
+.composer-pill:focus-within {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+[data-theme="light"] .composer-box:focus-within,
+[data-theme="light"] .composer-pill:focus-within {
+  border-color: rgba(0, 0, 0, 0.24) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+
+/* 3. AI Text Loading Shimmer (smooth metallic sweep while generating) */
+.ai-shimmer-text,
+.streaming-status,
+.live-status-text,
+.msg.streaming .msg-status {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.98) 45%,
+    rgba(255, 255, 255, 0.45) 90%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aiTextShimmer 1.8s linear infinite;
+}
+[data-theme="light"] .ai-shimmer-text,
+[data-theme="light"] .streaming-status,
+[data-theme="light"] .live-status-text {
+  background: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.95) 45%,
+    rgba(0, 0, 0, 0.42) 90%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@keyframes aiTextShimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -40% 0; }
+}
+
+/* 4. Morph Popover & Smooth Drawer polish */
+#attachPopover {
+  transform-origin: bottom left;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+#toast {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 5. Anime.js Particle Burst Layer */
+.fx-particle-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+}
+.fx-particle {
+  position: fixed;
+  border-radius: 999px;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kokonut-beams span,
+  .ai-shimmer-text,
+  .streaming-status,
+  .live-status-text {
+    animation: none !important;
+  }
+}

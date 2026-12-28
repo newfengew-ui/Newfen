@@ -1778,13 +1778,15 @@
       codeStore.clear(); chartStore.clear(); tableStore.clear(); cardStore.clear();
       msgRenderCache.clear();
       lastRenderedChatId = chat.id;
+      elApp.classList.add('is-welcome');
+      const availChests = getAvailableChestsCount();
       elChatContainer.innerHTML = `
         <div class="welcome">
           <div class="fox-stage" id="foxMascotStage" aria-label="Интерактивная 2D-лиса Fox AI">
             <div class="fox-shadow" id="foxShadow"></div>
             <div class="fox-actor" id="foxActor" role="button" tabindex="0" aria-label="Погладить лису Fox AI" title="Нажмите на лису или на любую букву">
               <div class="fox-sprite-wrap" id="foxSpriteWrap" data-pose="sit">
-                ${renderFoxSvg("hero")}
+                ${renderFoxSpriteHtml('hero', 'sit')}
                 <svg class="fox-z-layer" viewBox="0 0 36 28" fill="none">
                   <text class="fox-z fox-z1" x="6" y="22" font-size="11">z</text>
                   <text class="fox-z fox-z2" x="15" y="14" font-size="14">Z</text>
@@ -1796,27 +1798,29 @@
               <span class="fox-letter" data-fl="0">F</span><span class="fox-letter" data-fl="1">o</span><span class="fox-letter" data-fl="2">x</span><span class="fox-letter-gap"></span><span class="fox-letter" data-fl="3">A</span><span class="fox-letter" data-fl="4">I</span>
             </div>
           </div>
-          <p class="welcome-sub">${state.incognito ? 'Режим Инкогнито · Чем помочь?' : 'Чем помочь?'}</p>
-          <div class="ny-countdown-pill" id="nyCountdownPill"><span id="nyCountdownText">${getNewYearCountdownText()}</span></div>
-          <div class="welcome-cards-grid" id="welcomeGlassCards">
-            <button type="button" class="welcome-glass-card" data-quick-prompt="Придумай 7 оригинальных и небанальных идей подарков на Новый год"><span class="wgc-title">Идеи подарков</span><span class="wgc-sub">Подборка на Новый год</span></button>
-            <button type="button" class="welcome-glass-card" data-quick-prompt="Помоги подвести личные итоги года и составить план на следующий год по шагам"><span class="wgc-title">Итоги и план года</span><span class="wgc-sub">Пошаговый разбор</span></button>
-            <button type="button" class="welcome-glass-card" data-quick-prompt="Напиши красивый интерактивный мини-сайт с новогодним таймером и снегом в одном HTML"><span class="wgc-title">Собрать сайт в IDE</span><span class="wgc-sub">HTML + CSS + JS сразу в превью</span></button>
-            <button type="button" class="welcome-glass-card" data-quick-prompt="Объясни сложную тему простыми словами с примерами и мини-тестом"><span class="wgc-title">Разобрать тему</span><span class="wgc-sub">Объяснение + квиз</span></button>
+          <p class="welcome-sub">${state.incognito ? 'Режим Инкогнито · Чем помочь?' : 'Чем помочь сегодня?'}</p>
+          <div class="ny-inline-caption" id="nyCountdownPill"><span id="nyCountdownText">${getNewYearCountdownText()}</span></div>
+          <button type="button" class="fox-unified-pill" id="btnOpenWardrobeHero">
+            <span class="fox-mood-dot"></span>
+            <span id="foxMoodText">Лиса готова</span>
+            <span class="fox-unified-sep">·</span>
+            <span class="fox-unified-wardrobe">Гардероб</span>
+            <span class="chest-count-pill ${availChests > 0 ? 'has-chests' : ''}" id="heroChestBadge">${availChests}</span>
+          </button>
+          <div class="welcome-chips-strip" id="welcomeGlassCards">
+            <button type="button" class="welcome-chip" data-quick-prompt="Придумай 7 оригинальных и небанальных идей подарков на Новый год"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg><span>Подарки</span></button>
+            <button type="button" class="welcome-chip" data-quick-prompt="Помоги подвести личные итоги года и составить план на следующий год по шагам"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>План года</span></button>
+            <button type="button" class="welcome-chip" data-quick-prompt="Напиши красивый интерактивный мини-сайт в одном HTML для запуска в IDE"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Сайт в IDE</span></button>
+            <button type="button" class="welcome-chip" data-quick-prompt="Объясни сложную тему простыми словами с примерами и мини-тестом"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Разобрать тему</span></button>
+            <button type="button" class="welcome-chip" data-quick="Построй визуализацию (блок chart JSON) и KPI-карточки (блок kpi JSON) по трендам технологий 2026">${ICONS.chart}<span>График и KPI</span></button>
+            <button type="button" class="welcome-chip" data-quick="Покажи интерактивную 3D-фигуру (блок 3d JSON) — тор или ДНК — и объясни её геометрию"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 22V12"/><path d="M21 7l-9 5-9-5"/></svg><span>3D-модель</span></button>
           </div>
-        <div class="fox-hero-pills"><div class="fox-mood-pill" id="foxMoodPill" style="margin:0;"><span class="fox-mood-dot"></span><span id="foxMoodText">Лиса готова к работе</span></div><button type="button" class="fox-wardrobe-pill" id="btnOpenWardrobeHero"><span>Гардероб</span><span class="chest-count-pill" id="heroChestBadge">${getAvailableChestsCount()}</span></button></div>
-          <div class="quick-grid">
-            <button class="quick-card" data-quick="Построй визуализацию (блок chart JSON) и KPI-карточки (блок kpi JSON) по трендам технологий 2026"><div class="quick-card-head">${ICONS.chart}<span class="quick-card-title">График и KPI</span></div></button>
-            <button class="quick-card" data-quick="Напиши минималистичный интерактивный HTML-таймер Помодоро в чёрно-белом стиле"><div class="quick-card-head"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="quick-card-title">Код и IDE</span></div></button>
-            <button class="quick-card" data-quick="Создай интерактивный мини-тест (блок quiz JSON) из 3 вопросов по космосу"><div class="quick-card-head"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span class="quick-card-title">Мини-квиз</span></div></button>
-            <button class="quick-card" data-quick="Составь таймлайн запуска мобильного приложения (блок timeline JSON) и чек-лист (- [ ])"><div class="quick-card-head"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg><span class="quick-card-title">План и таймлайн</span></div></button>
-          </div>
-
         </div>
       `;
       startFoxMascot();
       return;
     }
+    elApp.classList.remove('is-welcome');
     stopFoxMascot();
 
     const total = chat.messages.length;
@@ -3033,7 +3037,7 @@
   }
 
 
-  /* ==================== v16.0 ARTICULATED VECTOR 2D FOX ANIMATION ENGINE (12 POSES) ==================== */
+  /* ==================== v16.1 HD 1080p STUDIO 2D FOX ANIMATION ENGINE (60FPS SPRING PHYSICS) ==================== */
   let foxRafId = null;
   let foxState = null;
 
@@ -3053,13 +3057,22 @@
     const letters = Array.from(word.querySelectorAll('.fox-letter'));
     if (!letters.length) return;
 
+    const poseKeys = ['walk1', 'walk2', 'walk3', 'hop', 'sit', 'stretch', 'happy', 'sleep'];
+    const imgs = {};
+    poseKeys.forEach(k => { imgs[k] = $('hero_fox_' + k); });
+
     let activePose = 'sit';
     const setPose = pose => {
-      if (pose === activePose) return;
+      const mapped = imgs[pose] ? pose : (pose === 'groom' || pose === 'tilt' || pose === 'wave' ? 'sit' : (pose === 'pet' || pose === 'spin' || pose === 'celebrate' ? 'happy' : 'sit'));
+      if (mapped !== activePose) {
+        if (imgs[activePose]) imgs[activePose].classList.remove('active');
+        if (imgs[mapped]) imgs[mapped].classList.add('active');
+        activePose = mapped;
+        updateFoxWearableAnchor('hero', mapped);
+      }
       wrap.dataset.pose = pose;
-      activePose = pose;
     };
-    wrap.dataset.pose = 'sit';
+    updateFoxWearableAnchor('hero', 'sit');
 
     const getPerches = () => {
       const sr = stage.getBoundingClientRect();
@@ -3110,50 +3123,51 @@
     const startP = perches[1] || perches[0];
     foxState = {
       x: startP.x, y: startP.y,
-      curIdx: startP.idx, targetIdx: 3, dir: 1,
+      curIdx: startP.idx, targetIdx: 3, dir: 1, smoothDir: 1,
       mode: 'walk', modeTimer: 0, modeDuration: 2.0, phase: 0, walkFramePhase: 0,
       hopProgress: 0, hopFromX: startP.x, hopFromY: startP.y, hopToX: startP.x, hopToY: startP.y,
-      landSquash: 0, tapCount: 0
+      landSquash: 0, tapCount: 0,
+      curRot: 0, curTy: 0, curSx: 1, curSy: 1
     };
+
+    const walkSeq = ['walk1', 'walk2', 'walk3', 'walk2'];
 
     const pickNextAction = () => {
       perches = getPerches();
       const roll = Math.random();
-      if (state.mode === 'deep' && roll < 0.25) {
+      if (state.mode === 'deep' && roll < 0.24) {
         foxState.mode = 'tilt'; foxState.modeDuration = 2.6 + Math.random() * 1.2;
-      } else if (roll < 0.36) {
+      } else if (roll < 0.40) {
         let nextIdx = Math.floor(Math.random() * perches.length);
         if (nextIdx === foxState.curIdx) nextIdx = (foxState.curIdx + 1) % perches.length;
         foxState.targetIdx = nextIdx;
         const distIdx = Math.abs(nextIdx - foxState.curIdx);
         const crossesGap = (foxState.curIdx <= 2 && nextIdx >= 3) || (foxState.curIdx >= 3 && nextIdx <= 2);
         foxState.dir = perches[nextIdx].x >= foxState.x ? 1 : -1;
-        if (crossesGap || distIdx >= 2 || Math.random() < 0.38) {
+        if (crossesGap || distIdx >= 2 || Math.random() < 0.36) {
           foxState.mode = 'hop';
           foxState.hopProgress = 0;
           foxState.hopFromX = foxState.x; foxState.hopFromY = foxState.y;
           foxState.hopToX = perches[nextIdx].x; foxState.hopToY = perches[nextIdx].y;
-          foxState.modeDuration = 0.52 + distIdx * 0.08;
+          foxState.modeDuration = 0.56 + distIdx * 0.08;
         } else {
           foxState.mode = 'walk';
-          foxState.modeDuration = 1.8;
+          foxState.modeDuration = 1.9;
         }
-      } else if (roll < 0.50) {
-        foxState.mode = 'sit'; foxState.modeDuration = 2.2 + Math.random() * 1.4;
-      } else if (roll < 0.62) {
-        foxState.mode = 'tilt'; foxState.modeDuration = 2.0 + Math.random() * 1.0;
-      } else if (roll < 0.72) {
-        foxState.mode = 'wave'; foxState.modeDuration = 1.9 + Math.random() * 0.7;
-      } else if (roll < 0.82) {
-        foxState.mode = 'stretch'; foxState.modeDuration = 2.0 + Math.random() * 0.7;
-      } else if (roll < 0.91) {
-        foxState.mode = 'groom'; foxState.modeDuration = 2.0 + Math.random() * 1.0;
+      } else if (roll < 0.56) {
+        foxState.mode = 'sit'; foxState.modeDuration = 2.4 + Math.random() * 1.4;
+      } else if (roll < 0.68) {
+        foxState.mode = 'tilt'; foxState.modeDuration = 2.1 + Math.random() * 0.9;
+      } else if (roll < 0.80) {
+        foxState.mode = 'stretch'; foxState.modeDuration = 2.2 + Math.random() * 0.8;
+      } else if (roll < 0.90) {
+        foxState.mode = 'groom'; foxState.modeDuration = 2.1 + Math.random() * 1.0;
       } else {
-        foxState.mode = 'sleep'; foxState.modeDuration = 3.8 + Math.random() * 2.0;
+        foxState.mode = 'sleep'; foxState.modeDuration = 4.0 + Math.random() * 2.0;
       }
       const hr = new Date().getHours();
-      if ((hr >= 23 || hr < 6) && foxState.mode !== 'walk' && foxState.mode !== 'hop' && Math.random() < 0.5) {
-        foxState.mode = 'sleep'; foxState.modeDuration = 5.0 + Math.random() * 2.5;
+      if ((hr >= 23 || hr < 6) && foxState.mode !== 'walk' && foxState.mode !== 'hop' && Math.random() < 0.52) {
+        foxState.mode = 'sleep'; foxState.modeDuration = 5.2 + Math.random() * 2.4;
       }
       foxState.modeTimer = 0;
       actor.classList.toggle('is-sleeping', foxState.mode === 'sleep');
@@ -3163,9 +3177,9 @@
       haptic(10);
       foxState.tapCount = (foxState.tapCount || 0) + 1;
       const doSpin = celebrateSpin || (foxState.tapCount % 3 === 0);
-      foxState.mode = doSpin ? 'spin' : 'pet';
+      foxState.mode = doSpin ? 'spin' : 'happy';
       foxState.modeTimer = 0;
-      foxState.modeDuration = doSpin ? 1.1 : 1.7;
+      foxState.modeDuration = doSpin ? 1.15 : 1.75;
       actor.classList.remove('is-sleeping');
       pressLetter(foxState.curIdx);
       spawnSparks(foxState.x, foxState.y - 6, 8, true);
@@ -3183,7 +3197,7 @@
       foxState.hopProgress = 0;
       foxState.hopFromX = foxState.x; foxState.hopFromY = foxState.y;
       foxState.hopToX = perches[idx].x; foxState.hopToY = perches[idx].y;
-      foxState.modeDuration = 0.52;
+      foxState.modeDuration = 0.56;
       foxState.modeTimer = 0;
       actor.classList.remove('is-sleeping');
     };
@@ -3207,26 +3221,32 @@
     }
 
     let lastTs = performance.now();
+    const lerp = (a, b, k) => a + (b - a) * Math.min(1, k);
+
     const tick = now => {
       if (!document.body.contains(stage)) { stopFoxMascot(); return; }
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
       if (document.hidden) { foxRafId = requestAnimationFrame(tick); return; }
 
       foxState.phase += dt;
       foxState.modeTimer += dt;
-      if (foxState.landSquash > 0) foxState.landSquash = Math.max(0, foxState.landSquash - dt * 5);
+      if (foxState.landSquash > 0) foxState.landSquash = Math.max(0, foxState.landSquash - dt * 5.2);
 
-      let hopLift = 0, rot = 0, sx = 1, sy = 1, ty = 0;
+      // Silky 60fps smooth turn-around interpolation
+      foxState.smoothDir = lerp(foxState.smoothDir, foxState.dir, dt * 14);
+      const safeDirScale = Math.abs(foxState.smoothDir) < 0.08 ? (foxState.dir * 0.08) : foxState.smoothDir;
+
+      let hopLift = 0, tgtRot = 0, tgtSx = 1, tgtSy = 1, tgtTy = 0;
 
       if (foxState.mode === 'walk') {
         perches = getPerches();
         const tgt = perches[foxState.targetIdx] || perches[0];
         const dx = tgt.x - foxState.x;
-        const speed = 58;
+        const speed = 56;
         if (Math.abs(dx) <= speed * dt + 1.5) {
           foxState.x = tgt.x; foxState.y = tgt.y; foxState.curIdx = tgt.idx;
-          foxState.landSquash = 0.6;
+          foxState.landSquash = 0.65;
           pressLetter(tgt.idx);
           pickNextAction();
         } else {
@@ -3234,24 +3254,29 @@
           foxState.x += Math.sign(dx) * speed * dt;
           let nearest = perches[0], bestD = 9999;
           for (const p of perches) { const d = Math.abs(p.x - foxState.x); if (d < bestD) { bestD = d; nearest = p; } }
-          foxState.y += (nearest.y - foxState.y) * Math.min(1, dt * 14);
-          foxState.walkFramePhase += dt * 8.2;
-          setPose('walk');
-          ty = -Math.abs(Math.sin(foxState.walkFramePhase * Math.PI * 0.5)) * 3.0;
-          rot = Math.sin(foxState.walkFramePhase * Math.PI * 0.5) * 2.4;
+          foxState.y = lerp(foxState.y, nearest.y, dt * 15);
+          foxState.walkFramePhase += dt * 7.8;
+          const frameIdx = Math.floor(foxState.walkFramePhase) % walkSeq.length;
+          setPose(walkSeq[frameIdx]);
+          const stride = Math.sin(foxState.walkFramePhase * Math.PI * 0.5);
+          tgtTy = -Math.abs(stride) * 3.0;
+          tgtRot = stride * 2.2;
+          tgtSy = 1 + Math.abs(stride) * 0.025;
+          tgtSx = 1 - Math.abs(stride) * 0.015;
         }
       } else if (foxState.mode === 'hop') {
         setPose('hop');
         foxState.hopProgress = Math.min(1, foxState.modeTimer / foxState.modeDuration);
         const t = foxState.hopProgress;
-        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
         foxState.x = foxState.hopFromX + (foxState.hopToX - foxState.hopFromX) * ease;
         foxState.y = foxState.hopFromY + (foxState.hopToY - foxState.hopFromY) * ease;
-        const peak = 32 + Math.min(14, Math.abs(foxState.hopToX - foxState.hopFromX) * 0.14);
-        hopLift = Math.sin(t * Math.PI) * peak;
-        rot = (0.5 - t) * -14;
-        sy = 1 + Math.sin(t * Math.PI) * 0.08;
-        sx = 1 - Math.sin(t * Math.PI) * 0.04;
+        const peak = 32 + Math.min(15, Math.abs(foxState.hopToX - foxState.hopFromX) * 0.14);
+        const arc = Math.sin(t * Math.PI);
+        hopLift = arc * peak;
+        tgtRot = (0.5 - t) * -16;
+        tgtSy = 1 + arc * 0.09;
+        tgtSx = 1 - arc * 0.05;
         if (t >= 1) {
           foxState.curIdx = foxState.targetIdx;
           foxState.landSquash = 1.0;
@@ -3259,47 +3284,66 @@
           spawnSparks(foxState.x, foxState.y - 2, 5, false);
           pickNextAction();
         }
-      } else if (foxState.mode === 'sit' || foxState.mode === 'tilt' || foxState.mode === 'wave') {
-        setPose(foxState.mode);
-        const br = Math.sin(foxState.phase * 2.6);
-        sy = 1 + br * 0.025; sx = 1 - br * 0.012;
+      } else if (foxState.mode === 'sit') {
+        setPose('sit');
+        const br = Math.sin(foxState.phase * 2.4);
+        tgtSy = 1 + br * 0.024; tgtSx = 1 - br * 0.012;
+        tgtRot = Math.sin(foxState.phase * 1.1) * 1.2;
+        if (foxState.modeTimer >= foxState.modeDuration) pickNextAction();
+      } else if (foxState.mode === 'tilt') {
+        setPose('sit');
+        const p = Math.sin(Math.min(1, foxState.modeTimer / foxState.modeDuration) * Math.PI);
+        tgtRot = p * 8.5;
+        tgtSy = 1 + p * 0.03;
         if (foxState.modeTimer >= foxState.modeDuration) pickNextAction();
       } else if (foxState.mode === 'stretch') {
         setPose('stretch');
         const p = Math.sin(Math.min(1, foxState.modeTimer / foxState.modeDuration) * Math.PI);
-        sx = 1 + p * 0.06; sy = 1 - p * 0.04; ty = p * 2;
+        tgtSx = 1 + p * 0.075; tgtSy = 1 - p * 0.05; tgtTy = p * 2.5;
         if (foxState.modeTimer >= foxState.modeDuration) pickNextAction();
       } else if (foxState.mode === 'groom') {
-        setPose('groom');
-        const nod = Math.sin(foxState.modeTimer * 6.5);
-        rot = nod * 3.0; sy = 1 + Math.abs(nod) * 0.02;
+        setPose('sit');
+        const nod = Math.sin(foxState.modeTimer * 6.2);
+        tgtRot = nod * 4.5; tgtSy = 1 + Math.abs(nod) * 0.025;
         if (foxState.modeTimer >= foxState.modeDuration) pickNextAction();
       } else if (foxState.mode === 'sleep') {
         setPose('sleep');
-        const br = Math.sin(foxState.phase * 2.0);
-        sy = 1 + br * 0.04; sx = 1 - br * 0.02; ty = 2;
+        const br = Math.sin(foxState.phase * 1.9);
+        tgtSy = 1 + br * 0.042; tgtSx = 1 - br * 0.022; tgtTy = 2.5;
         if (foxState.modeTimer >= foxState.modeDuration) pickNextAction();
-      } else if (foxState.mode === 'pet' || foxState.mode === 'happy' || foxState.mode === 'spin') {
-        setPose(foxState.mode);
+      } else if (foxState.mode === 'happy' || foxState.mode === 'spin') {
+        setPose('happy');
         const t = foxState.modeTimer;
-        const bounce = Math.abs(Math.sin(t * 9.0)) * Math.max(0, 1 - t / foxState.modeDuration);
-        hopLift = bounce * 14;
-        rot = Math.sin(t * 14) * 5;
-        sy = 1 + bounce * 0.08;
+        const decay = Math.max(0, 1 - t / foxState.modeDuration);
+        const bounce = Math.abs(Math.sin(t * 9.2)) * decay;
+        hopLift = bounce * 15;
+        tgtRot = Math.sin(t * 14) * 6 * decay;
+        tgtSy = 1 + bounce * 0.09;
+        if (foxState.mode === 'spin') {
+          foxState.smoothDir = Math.cos(t * Math.PI * 3.2) * foxState.dir;
+        }
         if (foxState.modeTimer >= foxState.modeDuration) pickNextAction();
       }
 
       if (foxState.landSquash > 0) {
-        sy *= (1 - foxState.landSquash * 0.13);
-        sx *= (1 + foxState.landSquash * 0.11);
+        const sq = foxState.landSquash * foxState.landSquash;
+        tgtSy *= (1 - sq * 0.14);
+        tgtSx *= (1 + sq * 0.12);
       }
 
-      actor.style.transform = `translate3d(${foxState.x.toFixed(1)}px, ${(foxState.y - hopLift).toFixed(1)}px, 0) scaleX(${foxState.dir})`;
-      wrap.style.transform = `translateY(${ty.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+      // Sub-millisecond spring smoothing on every transform channel
+      const sm = dt * 18;
+      foxState.curRot = lerp(foxState.curRot, tgtRot, sm);
+      foxState.curTy = lerp(foxState.curTy, tgtTy, sm);
+      foxState.curSx = lerp(foxState.curSx, tgtSx, sm);
+      foxState.curSy = lerp(foxState.curSy, tgtSy, sm);
+
+      actor.style.transform = `translate3d(${foxState.x.toFixed(2)}px, ${(foxState.y - hopLift).toFixed(2)}px, 0) scaleX(${safeDirScale.toFixed(3)})`;
+      wrap.style.transform = `translate3d(0, ${foxState.curTy.toFixed(2)}px, 0) rotate(${foxState.curRot.toFixed(2)}deg) scale(${foxState.curSx.toFixed(4)}, ${foxState.curSy.toFixed(4)})`;
       if (shadow) {
-        const sScale = Math.max(0.45, 1 - hopLift / 48);
-        shadow.style.transform = `translate3d(${foxState.x.toFixed(1)}px, ${(foxState.y - 2).toFixed(1)}px, 0) scaleX(${sScale.toFixed(2)})`;
-        shadow.style.opacity = (0.16 * sScale).toFixed(2);
+        const sScale = Math.max(0.42, 1 - hopLift / 50);
+        shadow.style.transform = `translate3d(${foxState.x.toFixed(2)}px, ${(foxState.y - 2).toFixed(2)}px, 0) scaleX(${sScale.toFixed(3)})`;
+        shadow.style.opacity = (0.18 * sScale).toFixed(3);
       }
 
       foxRafId = requestAnimationFrame(tick);
@@ -3307,16 +3351,27 @@
     foxRafId = requestAnimationFrame(tick);
   }
 
+  let miniFoxTimer = null;
   function startMiniFoxStreaming() {
+    stopMiniFoxStreaming(false);
     const el = $('streamFoxMini');
     if (!el || state.settings.foxCompanion === false) return;
-    el.innerHTML = `<div class="fox-sprite-wrap" data-pose="walk" style="width:26px;height:24px;">${renderFoxSvg('mini')}</div>`;
+    el.innerHTML = `<div class="fox-sprite-wrap" style="width:28px;height:24px;">${renderFoxSpriteHtml('mini', 'walk1')}</div>`;
     el.classList.add('show');
+    const seq = ['walk1', 'walk2', 'walk3', 'walk2'];
+    let fi = 0;
+    miniFoxTimer = setInterval(() => {
+      fi = (fi + 1) % seq.length;
+      const pose = seq[fi];
+      seq.forEach(k => { const im = $('mini_fox_' + k); if (im) im.classList.toggle('active', k === pose); });
+      updateFoxWearableAnchor('mini', pose);
+    }, 150);
   }
   function stopMiniFoxStreaming(showHappy) {
+    if (miniFoxTimer) { clearInterval(miniFoxTimer); miniFoxTimer = null; }
     const el = $('streamFoxMini'); if (!el) return;
     if (showHappy && state.settings.foxCompanion !== false) {
-      el.innerHTML = `<div class="fox-sprite-wrap" data-pose="happy" style="width:26px;height:24px;">${renderFoxSvg('mini')}</div>`;
+      el.innerHTML = `<div class="fox-sprite-wrap" style="width:28px;height:24px;">${renderFoxSpriteHtml('mini', 'happy')}</div>`;
       setTimeout(() => el.classList.remove('show'), 950);
     } else {
       el.classList.remove('show');
@@ -6262,209 +6317,187 @@
     return Math.max(0, earned - (ws.chestsOpened || 0));
   }
 
-  function renderWearableSvgLayer(itemId) {
+  // Pixel-calibrated anchors in 360x296 HD sprite space for each of the 8 studio poses
+  const FOX_POSE_ANCHORS = {
+    walk1:   { hx: 266, hy: 112, hrot:  4, hs: 1.00, ex: 274, ey: 135, es: 0.92, nx: 248, ny: 174, ns: 0.95 },
+    walk2:   { hx: 268, hy: 110, hrot:  3, hs: 1.00, ex: 276, ey: 133, es: 0.92, nx: 250, ny: 172, ns: 0.95 },
+    walk3:   { hx: 268, hy: 118, hrot:  5, hs: 1.00, ex: 276, ey: 141, es: 0.92, nx: 250, ny: 178, ns: 0.95 },
+    hop:     { hx: 272, hy: 108, hrot: -5, hs: 1.00, ex: 280, ey: 131, es: 0.92, nx: 252, ny: 170, ns: 0.95 },
+    sit:     { hx: 205, hy:  78, hrot:  2, hs: 1.04, ex: 215, ey: 108, es: 0.98, nx: 196, ny: 152, ns: 1.02 },
+    stretch: { hx: 240, hy: 162, hrot: 10, hs: 0.96, ex: 248, ey: 188, es: 0.90, nx: 218, ny: 210, ns: 0.94 },
+    happy:   { hx: 242, hy:  86, hrot: -4, hs: 1.08, ex: 248, ey: 116, es: 1.02, nx: 230, ny: 164, ns: 1.04 },
+    sleep:   { hx: 126, hy: 114, hrot:-12, hs: 1.24, ex: 132, ey: 166, es: 1.15, nx: 172, ny: 198, ns: 1.10 }
+  };
+
+  function renderWearableSvgCentered(itemId) {
+    // All shapes drawn cleanly around local origin (0,0) so per-pose transforms place them pixel-perfectly!
     switch (itemId) {
-      // --- HEAD ---
+      // --- HEAD (origin = top-center of head between ears) ---
       case 'head_santa':
-        return `<g class="w-head-item">
-          <path d="M47 25 C50 8, 72 6, 80 18 C75 22, 69 24, 65 25 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/>
-          <path d="M45 24 Q60 19 75 24 Q74 29 60 28 Q46 29 45 24 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-          <circle cx="81" cy="18" r="4.2" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+        return `<g>
+          <path d="M-36 4 C-28 -40, 22 -44, 44 -12 C32 -2, 18 2, 6 4 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M-40 2 Q0 -10 38 2 Q36 14 0 12 Q-36 14 -40 2 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="46" cy="-12" r="10.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
         </g>`;
       case 'head_beanie':
-        return `<g class="w-head-item">
-          <path d="M46 25 C47 11, 73 11, 74 25 Z" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
-          <rect x="44.5" y="21.5" width="31" height="6.2" rx="3" fill="#475569" stroke="#1e293b" stroke-width="1"/>
-          <circle cx="60" cy="10.5" r="3.4" fill="#94a3b8"/>
+        return `<g>
+          <path d="M-36 4 C-34 -30, 34 -30, 36 4 Z" fill="#27272a" stroke="#09090b" stroke-width="2.4"/>
+          <rect x="-40" y="-4" width="80" height="15" rx="7" fill="#3f3f46" stroke="#18181b" stroke-width="2"/>
+          <circle cx="0" cy="-30" r="8.5" fill="#a1a1aa" stroke="#27272a" stroke-width="1.8"/>
         </g>`;
       case 'head_headphones':
-        return `<g class="w-head-item">
-          <path d="M44 33 C44 13, 77 13, 77 33" fill="none" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
-          <rect x="40" y="28" width="7" height="13" rx="3.2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
-          <rect x="74" y="28" width="7" height="13" rx="3.2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+        return `<g>
+          <path d="M-40 24 C-42 -26, 42 -26, 40 24" fill="none" stroke="#38bdf8" stroke-width="7.5" stroke-linecap="round"/>
+          <rect x="-48" y="14" width="16" height="30" rx="7" fill="#18181b" stroke="#38bdf8" stroke-width="3"/>
+          <rect x="32" y="14" width="16" height="30" rx="7" fill="#18181b" stroke="#38bdf8" stroke-width="3"/>
         </g>`;
       case 'head_detective':
-        return `<g class="w-head-item">
-          <path d="M45 25 C48 12, 72 12, 75 25 Z" fill="#92400e" stroke="#451a03" stroke-width="1.2"/>
-          <path d="M40 25 Q60 21 82 26 Q73 29 60 27 Q47 29 40 25 Z" fill="#78350f" stroke="#451a03" stroke-width="1"/>
-          <path d="M51 22 L69 22" stroke="#fcd34d" stroke-width="1.5"/>
+        return `<g>
+          <path d="M-36 4 C-30 -28, 30 -28, 36 4 Z" fill="#92400e" stroke="#451a03" stroke-width="2.4"/>
+          <path d="M-50 4 Q0 -7 54 6 Q34 14 0 10 Q-34 14 -50 4 Z" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+          <path d="M-24 -4 L24 -4" stroke="#fcd34d" stroke-width="3.2"/>
         </g>`;
       case 'head_wizard':
-        return `<g class="w-head-item">
-          <ellipse cx="60" cy="25" rx="20" ry="4.5" fill="#581c87" stroke="#c084fc" stroke-width="1.2"/>
-          <path d="M48 24 L61 2 L72 24 Z" fill="#6b21a8" stroke="#c084fc" stroke-width="1.2"/>
-          <circle cx="60" cy="14" r="1.8" fill="#fde047"/>
-          <circle cx="55" cy="19" r="1.2" fill="#fef08a"/>
-          <circle cx="65" cy="18" r="1.2" fill="#fde047"/>
+        return `<g>
+          <ellipse cx="0" cy="4" rx="48" ry="11" fill="#4c1d95" stroke="#c084fc" stroke-width="2.4"/>
+          <path d="M-30 2 L4 -54 L30 2 Z" fill="#5b21b6" stroke="#c084fc" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="2" cy="-24" r="4" fill="#fde047"/>
+          <circle cx="-12" cy="-12" r="2.6" fill="#fef08a"/>
+          <circle cx="14" cy="-14" r="2.6" fill="#fde047"/>
         </g>`;
       case 'head_crown':
-        return `<g class="w-head-item">
-          <path d="M48 25 L50 12 L56 19 L60 9 L64 19 L70 12 L72 25 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/>
-          <circle cx="60" cy="19" r="2.2" fill="#ef4444"/>
-          <circle cx="53" cy="21" r="1.4" fill="#38bdf8"/>
-          <circle cx="67" cy="21" r="1.4" fill="#38bdf8"/>
+        return `<g>
+          <path d="M-30 6 L-26 -26 L-10 -10 L0 -34 L10 -10 L26 -26 L30 6 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="0" cy="-9" r="5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.2"/>
+          <circle cx="-16" cy="-5" r="3.4" fill="#38bdf8"/>
+          <circle cx="16" cy="-5" r="3.4" fill="#38bdf8"/>
         </g>`;
       case 'head_halo':
-        return `<g class="w-head-item fx-halo">
-          <ellipse cx="60" cy="10" rx="15" ry="4.2" fill="none" stroke="#fde047" stroke-width="2.8"/>
-          <ellipse cx="60" cy="10" rx="15" ry="4.2" fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.7"/>
+        return `<g class="fx-halo">
+          <ellipse cx="0" cy="-32" rx="38" ry="10" fill="none" stroke="#fde047" stroke-width="6"/>
+          <ellipse cx="0" cy="-32" rx="38" ry="10" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.8"/>
         </g>`;
-      // --- EYES ---
+      // --- EYES (origin = center of eyes) ---
       case 'eyes_round':
-        return `<g class="w-eyes-item">
-          <circle cx="59" cy="39" r="5.2" fill="rgba(255,255,255,0.12)" stroke="#e2e8f0" stroke-width="1.6"/>
-          <circle cx="72" cy="39" r="5.2" fill="rgba(255,255,255,0.12)" stroke="#e2e8f0" stroke-width="1.6"/>
-          <line x1="64.2" y1="39" x2="66.8" y2="39" stroke="#e2e8f0" stroke-width="1.6"/>
+        return `<g>
+          <circle cx="-14" cy="0" r="11.5" fill="rgba(255,255,255,0.14)" stroke="#e4e4e7" stroke-width="3.2"/>
+          <circle cx="14" cy="0" r="11.5" fill="rgba(255,255,255,0.14)" stroke="#e4e4e7" stroke-width="3.2"/>
+          <line x1="-2.5" y1="0" x2="2.5" y2="0" stroke="#e4e4e7" stroke-width="3.2"/>
         </g>`;
       case 'eyes_shades':
-        return `<g class="w-eyes-item">
-          <rect x="53" y="34.5" width="11.5" height="7.5" rx="2.5" fill="#090d16" stroke="#94a3b8" stroke-width="1.2"/>
-          <rect x="66.5" y="34.5" width="11.5" height="7.5" rx="2.5" fill="#090d16" stroke="#94a3b8" stroke-width="1.2"/>
-          <line x1="64.5" y1="37" x2="66.5" y2="37" stroke="#94a3b8" stroke-width="1.4"/>
-          <line x1="55" y1="36.5" x2="58" y2="39.5" stroke="#ffffff" stroke-width="1" opacity="0.6"/>
-          <line x1="68.5" y1="36.5" x2="71.5" y2="39.5" stroke="#ffffff" stroke-width="1" opacity="0.6"/>
+        return `<g>
+          <rect x="-28" y="-9" width="25" height="17" rx="5" fill="#09090b" stroke="#a1a1aa" stroke-width="2.4"/>
+          <rect x="3" y="-9" width="25" height="17" rx="5" fill="#09090b" stroke="#a1a1aa" stroke-width="2.4"/>
+          <line x1="-3" y1="-2" x2="3" y2="-2" stroke="#a1a1aa" stroke-width="3"/>
+          <line x1="-22" y1="-4" x2="-15" y2="3" stroke="#ffffff" stroke-width="2.2" opacity="0.6"/>
+          <line x1="9" y1="-4" x2="16" y2="3" stroke="#ffffff" stroke-width="2.2" opacity="0.6"/>
         </g>`;
       case 'eyes_visor':
-        return `<g class="w-eyes-item">
-          <path d="M52 35.5 Q65 33 79 35.5 L77 42.5 Q65 41 54 42.5 Z" fill="rgba(34,211,238,0.48)" stroke="#22d3ee" stroke-width="1.6"/>
-          <line x1="56" y1="38.5" x2="74" y2="38.5" stroke="#ecfeff" stroke-width="1.2" opacity="0.85"/>
+        return `<g>
+          <path d="M-30 -8 Q0 -14 32 -8 L28 10 Q0 6 -26 10 Z" fill="rgba(34,211,238,0.45)" stroke="#22d3ee" stroke-width="3"/>
+          <line x1="-20" y1="0" x2="22" y2="0" stroke="#ecfeff" stroke-width="2.5" opacity="0.85"/>
         </g>`;
       case 'eyes_stars':
-        return `<g class="w-eyes-item">
-          <polygon points="59,33 60.8,37 65,37.4 61.8,40.2 62.7,44.2 59,42 55.3,44.2 56.2,40.2 53,37.4 57.2,37" fill="#fbbf24" stroke="#b45309" stroke-width="0.9"/>
-          <polygon points="72,33 73.8,37 78,37.4 74.8,40.2 75.7,44.2 72,42 68.3,44.2 69.2,40.2 66,37.4 70.2,37" fill="#fbbf24" stroke="#b45309" stroke-width="0.9"/>
+        return `<g>
+          <polygon points="-14,-13 -10,-4 -1,-3 -8,3 -6,12 -14,7 -22,12 -20,3 -27,-3 -18,-4" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>
+          <polygon points="14,-13 18,-4 27,-3 20,3 22,12 14,7 6,12 8,3 1,-3 10,-4" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>
         </g>`;
-      // --- NECK ---
+      // --- NECK (origin = center of neck/collar) ---
       case 'neck_scarf':
-        return `<g class="w-neck-item">
-          <path d="M47 52 Q60 58 72 52 Q73 58 60 61 Q47 59 47 52 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.1"/>
-          <path d="M64 56 L70 70 L62 69 L59 57 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1"/>
-          <line x1="63" y1="65" x2="68" y2="66" stroke="#fca5a5" stroke-width="1.2"/>
+        return `<g>
+          <path d="M-30 -4 Q0 10 30 -4 Q32 12 0 18 Q-32 14 -30 -4 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.4"/>
+          <path d="M10 6 L24 38 L6 36 L-2 8 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.2"/>
+          <line x1="8" y1="28" x2="20" y2="30" stroke="#fca5a5" stroke-width="2.8"/>
         </g>`;
       case 'neck_bowtie':
-        return `<g class="w-neck-item">
-          <polygon points="54,54 62,58 54,62" fill="#e11d48" stroke="#881337" stroke-width="1"/>
-          <polygon points="70,54 62,58 70,62" fill="#e11d48" stroke="#881337" stroke-width="1"/>
-          <circle cx="62" cy="58" r="2.4" fill="#fb7185" stroke="#881337" stroke-width="0.9"/>
+        return `<g>
+          <polygon points="-20,-10 0,0 -20,10" fill="#e11d48" stroke="#881337" stroke-width="2.2"/>
+          <polygon points="20,-10 0,0 20,10" fill="#e11d48" stroke="#881337" stroke-width="2.2"/>
+          <circle cx="0" cy="0" r="6" fill="#fb7185" stroke="#881337" stroke-width="2"/>
         </g>`;
       case 'neck_cape':
-        return `<g class="w-neck-item">
-          <path d="M48 52 Q36 62 34 74 Q48 72 56 60 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.1"/>
-          <path d="M48 52 Q60 57 71 53" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="61" cy="55.5" r="2.2" fill="#fde047"/>
+        return `<g>
+          <path d="M-24 -4 Q-52 20 -58 50 Q-22 46 -6 14 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.4"/>
+          <path d="M-26 -2 Q0 10 26 0" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="4" cy="6" r="5.5" fill="#fde047" stroke="#92400e" stroke-width="1.5"/>
         </g>`;
-      // --- AURA ---
+      // --- AURA (centered on full 360x296 canvas at 180,152) ---
       case 'aura_frost':
-        return `<g class="w-aura-item fx-aura-ring">
-          <circle cx="56" cy="52" r="38" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="10 7" opacity="0.65"/>
-          <circle cx="56" cy="52" r="32" fill="none" stroke="#c084fc" stroke-width="1.4" stroke-dasharray="5 9" opacity="0.55"/>
+        return `<g class="fx-aura-ring" style="transform-origin:180px 152px;">
+          <circle cx="180" cy="152" r="122" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-dasharray="26 16" opacity="0.62"/>
+          <circle cx="180" cy="152" r="106" fill="none" stroke="#c084fc" stroke-width="3" stroke-dasharray="14 20" opacity="0.52"/>
         </g>`;
       case 'aura_flame':
-        return `<g class="w-aura-item fx-aura-flame">
-          <circle cx="56" cy="52" r="38" fill="rgba(251,191,36,0.11)" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="14 6"/>
-          <circle cx="24" cy="36" r="2.2" fill="#fde047"/>
-          <circle cx="88" cy="30" r="2.5" fill="#fb923c"/>
-          <circle cx="86" cy="68" r="2" fill="#fde047"/>
+        return `<g class="fx-aura-flame" style="transform-origin:180px 152px;">
+          <circle cx="180" cy="152" r="122" fill="rgba(251,191,36,0.09)" stroke="#fbbf24" stroke-width="4" stroke-dasharray="34 14"/>
+          <circle cx="72" cy="108" r="6" fill="#fde047"/>
+          <circle cx="290" cy="94" r="6.5" fill="#fb923c"/>
+          <circle cx="282" cy="208" r="5" fill="#fde047"/>
         </g>`;
       default: return '';
     }
   }
 
-  function renderFoxSvg(uidPrefix, customEquip) {
-    const eq = customEquip || loadWardrobeState().equipped;
-    const gId = 'fxG_' + (uidPrefix || 'a');
-    return `<svg class="fox-svg-rig" viewBox="0 0 112 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="${gId}_fur" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#f8fafc"/>
-          <stop offset="55%" stop-color="#dce4ef"/>
-          <stop offset="100%" stop-color="#a8b8cc"/>
-        </linearGradient>
-        <linearGradient id="${gId}_belly" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="100%" stop-color="#e2e8f0"/>
-        </linearGradient>
-        <linearGradient id="${gId}_ear" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#fda4af"/>
-          <stop offset="100%" stop-color="#f472b6"/>
-        </linearGradient>
-      </defs>
-      <g class="fx-aura-layer">${eq.aura ? renderWearableSvgLayer(eq.aura) : ''}</g>
-      <g class="fx-body-group">
-        <!-- Fluffy Tail -->
-        <g class="fx-tail">
-          <path d="M42 66 C20 69, 12 52, 23 39 C30 31, 41 42, 44 56 Z" fill="url(#${gId}_fur)" stroke="#64748b" stroke-width="1.3"/>
-          <path d="M23 39 C17 44, 17 51, 24 52 C29 52, 31 44, 23 39 Z" fill="#ffffff"/>
-        </g>
-        <!-- Back Legs -->
-        <g class="fx-leg-br"><path d="M46 65 L44 82 C44 84, 49 84, 50 82 L52 67 Z" fill="#94a3b8" stroke="#475569" stroke-width="1.1"/></g>
-        <g class="fx-leg-bl"><path d="M58 65 L57 82 C57 84, 62 84, 63 82 L64 67 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.1"/></g>
-        <!-- Torso -->
-        <ellipse cx="56" cy="61" rx="18" ry="13.5" fill="url(#${gId}_fur)" stroke="#64748b" stroke-width="1.3"/>
-        <ellipse cx="62" cy="63" rx="10" ry="8.5" fill="url(#${gId}_belly)"/>
-        <!-- Front Legs -->
-        <g class="fx-leg-fr"><path d="M49 67 L48 84 C48 86, 53 86, 54 84 L55 68 Z" fill="url(#${gId}_fur)" stroke="#475569" stroke-width="1.2"/></g>
-        <g class="fx-leg-fl"><path d="M62 67 L63 84 C63 86, 68 86, 69 84 L68 67 Z" fill="url(#${gId}_fur)" stroke="#475569" stroke-width="1.2"/></g>
-        <!-- Neck Wearable -->
-        <g class="fx-neck-layer">${eq.neck ? renderWearableSvgLayer(eq.neck) : ''}</g>
-        <!-- Articulated Head Group (Head + Ears + Eyes + Head/Eye Wearables move together!) -->
-        <g class="fx-head-group">
-          <!-- Left & Right Ears -->
-          <g class="fx-ear-l">
-            <path d="M49 32 L44 13 L59 25 Z" fill="url(#${gId}_fur)" stroke="#64748b" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M50 28 L47 18 L55 25 Z" fill="url(#${gId}_ear)" opacity="0.8"/>
-          </g>
-          <g class="fx-ear-r">
-            <path d="M68 25 L78 12 L78 32 Z" fill="url(#${gId}_fur)" stroke="#64748b" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M70 25 L76 17 L76 28 Z" fill="url(#${gId}_ear)" opacity="0.8"/>
-          </g>
-          <!-- Head Shape -->
-          <path d="M44 39 C44 26, 77 25, 81 39 C83 47, 77 54, 64 54 C51 54, 44 48, 44 39 Z" fill="url(#${gId}_fur)" stroke="#64748b" stroke-width="1.3"/>
-          <!-- Cheek Fluff & Muzzle -->
-          <path d="M50 45 Q65 42 80 44 C78 52, 68 55, 58 53 C52 52, 49 48, 50 45 Z" fill="#ffffff"/>
-          <ellipse cx="55" cy="45.5" rx="3.4" ry="1.9" fill="#fda4af" class="fx-blush"/>
-          <ellipse cx="75" cy="45.5" rx="3.4" ry="1.9" fill="#fda4af" class="fx-blush"/>
-          <!-- Expressive Eyes (Open / Happy / Sleep) -->
-          <g class="fx-eyes-open">
-            <circle cx="59" cy="39" r="3.1" fill="#0f172a"/>
-            <circle cx="60.1" cy="37.9" r="1.15" fill="#ffffff"/>
-            <circle cx="72" cy="39" r="3.1" fill="#0f172a"/>
-            <circle cx="73.1" cy="37.9" r="1.15" fill="#ffffff"/>
-          </g>
-          <g class="fx-eyes-happy">
-            <path d="M55.5 40 Q59 35.5 62.5 40" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-            <path d="M68.5 40 Q72 35.5 75.5 40" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-          </g>
-          <g class="fx-eyes-sleep">
-            <path d="M56 39.5 Q59 42 62 39.5" fill="none" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/>
-            <path d="M69 39.5 Q72 42 75 39.5" fill="none" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/>
-          </g>
-          <!-- Cute Nose & Smile -->
-          <ellipse cx="67.5" cy="45" rx="2.4" ry="1.7" fill="#1e293b"/>
-          <path d="M65 48 Q67.5 50.2 70 48" fill="none" stroke="#475569" stroke-width="1.2" stroke-linecap="round"/>
-          <!-- Eye & Head Wearables -->
-          <g class="fx-eyes-layer">${eq.eyes ? renderWearableSvgLayer(eq.eyes) : ''}</g>
-          <g class="fx-head-layer">${eq.head ? renderWearableSvgLayer(eq.head) : ''}</g>
-        </g>
-      </g>
+  function buildWearOverlaySvg(uidPrefix, pose, eq) {
+    const a = FOX_POSE_ANCHORS[pose] || FOX_POSE_ANCHORS.sit;
+    const headTf = `translate(${a.hx},${a.hy}) rotate(${a.hrot}) scale(${a.hs})`;
+    const eyesTf = `translate(${a.ex},${a.ey}) rotate(${a.hrot}) scale(${a.es})`;
+    const neckTf = `translate(${a.nx},${a.ny}) scale(${a.ns})`;
+    return `<svg class="fox-wear-svg" viewBox="0 0 360 296" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g class="fox-wear-anchor" id="${uidPrefix}_wn" transform="${neckTf}">${eq.neck ? renderWearableSvgCentered(eq.neck) : ''}</g>
+      <g class="fox-wear-anchor" id="${uidPrefix}_we" transform="${eyesTf}">${eq.eyes ? renderWearableSvgCentered(eq.eyes) : ''}</g>
+      <g class="fox-wear-anchor" id="${uidPrefix}_wh" transform="${headTf}">${eq.head ? renderWearableSvgCentered(eq.head) : ''}</g>
     </svg>`;
+  }
+
+  function updateFoxWearableAnchor(uidPrefix, pose) {
+    const a = FOX_POSE_ANCHORS[pose] || FOX_POSE_ANCHORS.sit;
+    const wh = $(uidPrefix + '_wh'), we = $(uidPrefix + '_we'), wn = $(uidPrefix + '_wn');
+    if (wh) wh.setAttribute('transform', `translate(${a.hx},${a.hy}) rotate(${a.hrot}) scale(${a.hs})`);
+    if (we) we.setAttribute('transform', `translate(${a.ex},${a.ey}) rotate(${a.hrot}) scale(${a.es})`);
+    if (wn) wn.setAttribute('transform', `translate(${a.nx},${a.ny}) scale(${a.ns})`);
+  }
+
+  function renderFoxSpriteHtml(uidPrefix, initialPose, customEquip, singlePoseOnly) {
+    const eq = customEquip || loadWardrobeState().equipped;
+    const pose = initialPose || 'sit';
+    const poses = singlePoseOnly ? [pose] : ['walk1', 'walk2', 'walk3', 'hop', 'sit', 'stretch', 'happy', 'sleep'];
+    const imgsHtml = poses.map(p =>
+      `<img class="fox-hd-img ${p === pose ? 'active' : ''}" id="${uidPrefix}_fox_${p}" src="/fox-sprites/${p}.webp" alt="" draggable="false">`
+    ).join('');
+    const auraHtml = eq.aura
+      ? `<svg class="fox-aura-svg" viewBox="0 0 360 296" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${renderWearableSvgCentered(eq.aura)}</svg>`
+      : '';
+    return `<div class="fox-hd-stage">${auraHtml}${imgsHtml}${buildWearOverlaySvg(uidPrefix, pose, eq)}</div>`;
   }
 
   function refreshLiveFoxVisuals() {
     const heroWrap = $('foxSpriteWrap');
     if (heroWrap) {
-      const zLayer = heroWrap.querySelector('.fox-z-layer');
-      const oldRig = heroWrap.querySelector('.fox-svg-rig');
-      if (oldRig) oldRig.remove();
-      const tmp = document.createElement('div');
-      tmp.innerHTML = renderFoxSvg('hero');
-      if (tmp.firstElementChild) {
-        if (zLayer) heroWrap.insertBefore(tmp.firstElementChild, zLayer);
-        else heroWrap.appendChild(tmp.firstElementChild);
+      const curPose = heroWrap.dataset.pose || 'sit';
+      const mapped = FOX_POSE_ANCHORS[curPose] ? curPose : 'sit';
+      const oldStage = heroWrap.querySelector('.fox-hd-stage');
+      if (oldStage) {
+        const eq = loadWardrobeState().equipped;
+        const oldAura = oldStage.querySelector('.fox-aura-svg');
+        if (oldAura) oldAura.remove();
+        if (eq.aura) {
+          const d = document.createElement('div');
+          d.innerHTML = `<svg class="fox-aura-svg" viewBox="0 0 360 296" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${renderWearableSvgCentered(eq.aura)}</svg>`;
+          if (d.firstElementChild) oldStage.insertBefore(d.firstElementChild, oldStage.firstChild);
+        }
+        const oldWear = oldStage.querySelector('.fox-wear-svg');
+        if (oldWear) oldWear.remove();
+        const w = document.createElement('div');
+        w.innerHTML = buildWearOverlaySvg('hero', mapped, eq);
+        if (w.firstElementChild) oldStage.appendChild(w.firstElementChild);
       }
     }
     const chests = getAvailableChestsCount();
-    if ($('heroChestBadge')) $('heroChestBadge').textContent = String(chests);
+    if ($('heroChestBadge')) {
+      $('heroChestBadge').textContent = String(chests);
+      $('heroChestBadge').classList.toggle('has-chests', chests > 0);
+    }
     if ($('settingsChestBadge')) $('settingsChestBadge').textContent = String(chests);
     if ($('wardrobeChestCount')) $('wardrobeChestCount').textContent = String(chests);
   }
@@ -6472,7 +6505,7 @@
   let _wardrobeSlotFilter = 'all';
   let _lastRevealedItemId = null;
   let _wardrobePoseIdx = 0;
-  const _wardrobePoses = ['sit', 'happy', 'wave', 'tilt', 'spin', 'stretch', 'sleep'];
+  const _wardrobePoses = ['sit', 'happy', 'walk2', 'hop', 'stretch', 'sleep'];
 
   function renderWardrobeModal() {
     const ws = loadWardrobeState();
@@ -6487,11 +6520,11 @@
 
     const eqNames = Object.values(ws.equipped).filter(Boolean).map(id => FOX_WARDROBE_ITEMS.find(x => x.id === id)?.name).filter(Boolean);
     if ($('wardrobeEquippedSummary')) {
-      $('wardrobeEquippedSummary').textContent = eqNames.length ? `Надето: ${eqNames.join(', ')}` : 'Без одежды · нажмите на лису для анимации';
+      $('wardrobeEquippedSummary').textContent = eqNames.length ? eqNames.join(' · ') : 'Без одежды · нажмите на лису';
     }
     if ($('wardrobeFoxPreview')) {
       const curPose = _wardrobePoses[_wardrobePoseIdx % _wardrobePoses.length];
-      $('wardrobeFoxPreview').innerHTML = `<div class="fox-sprite-wrap" id="wardrobeFoxWrap" data-pose="${curPose}" style="width:106px;height:92px;">${renderFoxSvg('wprev', ws.equipped)}</div>`;
+      $('wardrobeFoxPreview').innerHTML = `<div class="fox-sprite-wrap" id="wardrobeFoxWrap" data-pose="${curPose}" style="width:112px;height:94px;">${renderFoxSpriteHtml('wprev', curPose, ws.equipped, true)}</div>`;
     }
 
     const grid = $('wardrobeGrid');
@@ -6502,18 +6535,18 @@
       const isEq = ws.equipped[it.slot] === it.id;
       const rm = RARITY_META[it.rarity];
       if (!unlocked) {
-        return `<div class="w-item-card locked rar-${it.rarity}" title="Секретный предмет — откройте сундук!">
-          <span class="w-rar-tag ${rm.cls}">${rm.label}</span>
-          <div class="w-item-thumb"><div class="w-item-mystery">???</div></div>
+        return `<div class="w-item-card locked" title="Секретный предмет — откройте сундук">
+          <span class="w-rar-line"><span class="w-rar-dot" style="background:${rm.color};"></span>${rm.label}</span>
+          <div class="w-item-thumb"><div class="w-item-mystery">?</div></div>
           <div class="w-item-name">Секретная вещь</div>
           <div class="w-item-slot">${SLOT_LABELS[it.slot]}</div>
         </div>`;
       }
       const miniEquip = { head: null, eyes: null, neck: null, aura: null, [it.slot]: it.id };
-      return `<button type="button" class="w-item-card rar-${it.rarity} ${isEq ? 'equipped' : ''}" data-equip-item="${it.id}">
+      return `<button type="button" class="w-item-card ${isEq ? 'equipped' : ''}" data-equip-item="${it.id}">
         ${isEq ? '<span class="w-item-eq-pill">Надето</span>' : ''}
-        <span class="w-rar-tag ${rm.cls}">${rm.label}</span>
-        <div class="w-item-thumb">${renderFoxSvg('th_' + it.id, miniEquip)}</div>
+        <span class="w-rar-line"><span class="w-rar-dot" style="background:${rm.color};"></span>${rm.label}</span>
+        <div class="w-item-thumb">${renderFoxSpriteHtml('th_' + it.id, 'sit', miniEquip, true)}</div>
         <div class="w-item-name">${escapeHtml(it.name)}</div>
         <div class="w-item-slot">${SLOT_LABELS[it.slot]}</div>
       </button>`;
@@ -6577,7 +6610,7 @@
         }
         if ($('chestResultPreview')) {
           const prevEq = { head: null, eyes: null, neck: null, aura: null, [won.slot]: won.id };
-          $('chestResultPreview').innerHTML = renderFoxSvg('rev_' + won.id, prevEq);
+          $('chestResultPreview').innerHTML = renderFoxSpriteHtml('rev_' + won.id, 'happy', prevEq, true);
         }
         if ($('chestResultName')) $('chestResultName').textContent = won.name;
         if ($('chestResultNote')) {
@@ -6881,8 +6914,11 @@
     }
     const cycleWardrobePose = () => {
       _wardrobePoseIdx = (_wardrobePoseIdx + 1) % _wardrobePoses.length;
-      const w = $('wardrobeFoxWrap');
-      if (w) w.dataset.pose = _wardrobePoses[_wardrobePoseIdx];
+      const curPose = _wardrobePoses[_wardrobePoseIdx];
+      const ws = loadWardrobeState();
+      if ($('wardrobeFoxPreview')) {
+        $('wardrobeFoxPreview').innerHTML = `<div class="fox-sprite-wrap" id="wardrobeFoxWrap" data-pose="${curPose}" style="width:112px;height:94px;">${renderFoxSpriteHtml('wprev', curPose, ws.equipped, true)}</div>`;
+      }
       haptic(8);
     };
     if ($('btnWardrobePose')) $('btnWardrobePose').addEventListener('click', cycleWardrobePose);
