@@ -8,6 +8,7 @@ const {
   logSecurityEvent,
   parseJsonBody
 } = require('./_lib/security');
+const { fetchLiveReferenceContext } = require('./_lib/live-sources');
 
 const SYSTEM_PROMPT_BASE = [
   'Ты — Fox AI, умный, вдумчивый и точный персональный ИИ-ассистент.',
@@ -88,6 +89,12 @@ function buildServerMessages(body, allowVision) {
   if (body.formatPreset && FMT_MAP[body.formatPreset]) sysParts.push(FMT_MAP[body.formatPreset]);
   if (body.studyPhoto) {
     sysParts.push('РЕЖИМ «УЧЁБА ПО ФОТО»: внимательно прочитай условие задачи или конспект с изображения. 1) Разбери решение подробно по шагам. 2) Выдели все формулы в LaTeX ($...$ / $$...$$). 3) Проверь итоговый ответ. 4) В конце предложи 2 похожие задачи для закрепления (с ответами под спойлером или в конце).');
+  }
+  if (body.socraticMode) {
+    sysParts.push('РЕЖИМ «СОКРАТ» (РЕПЕТИТОР): НЕ выдавай готовый финальный ответ сразу! 1) Коротко объясни одну ключевую идею или первый шаг. 2) Задай 1 чёткий наводящий вопрос, чтобы ученик сам сделал следующий шаг. 3) Если ученик уже ответил верно — похвали, закрепи вывод и в конце предложи 2 короткие карточки повторения в блоке ```cards.');
+  }
+  if (typeof body._liveContext === 'string' && body._liveContext.trim()) {
+    sysParts.push(body._liveContext.trim().slice(0, 3500));
   }
   if (typeof body.customPrompt === 'string' && body.customPrompt.trim()) {
     sysParts.push('Дополнительные инструкции пользователя:\n' + body.customPrompt.trim().slice(0, 3000));
@@ -234,6 +241,20 @@ module.exports = async function handler(req, res) {
     if (b2 !== b1) {
       attempts.push({ name: 'b2', url: 'https://api.groq.com/openai/v1/chat/completions', key: bk, model: b2, vision: false, maxTokens: backupMaxTokens, isPrimary: false });
     }
+  }
+
+  // Free real-time reference lookup (CBR currency, Open-Meteo weather, Wikipedia, ArXiv)
+  const lastUserMsg = [...body.messages].reverse().find(m => m && m.role === 'user');
+  const lastUserText = lastUserMsg
+    ? (typeof lastUserMsg.content === 'string'
+        ? lastUserMsg.content
+        : (Array.isArray(lastUserMsg.content) ? lastUserMsg.content.filter(p => p && p.type === 'text').map(p => p.text).join(' ') : ''))
+    : '';
+  if (!isContinuation && lastUserText) {
+    try {
+      const liveCtx = await fetchLiveReferenceContext(lastUserText);
+      if (liveCtx) body._liveContext = liveCtx;
+    } catch {}
   }
 
   let clientClosed = false;

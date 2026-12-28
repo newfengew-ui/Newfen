@@ -925,7 +925,8 @@
       summary,
       messages: outMsgs,
       isContinuation: !!isContinue,
-      studyPhoto: !!window.__foxStudyPhotoMode
+      studyPhoto: !!window.__foxStudyPhotoMode,
+      socraticMode: !!window.__foxSocraticMode
     };
   }
 
@@ -2464,12 +2465,12 @@
     const v = getMsgVersion(msg), cleanText = msg.role === 'assistant' ? (parseThinkText(v.text, '').visible || v.text) : v.text;
     const bm = isBookmarked(msg.id), isSpeaking = state.ttsMsgId === msg.id, box = $('contextActions');
     box.innerHTML = `
-      ${msg.role === 'user' ? '<button class="sheet-row-btn" data-ctx="edit"><span>Редактировать сообщение</span></button>' : `<button class="sheet-row-btn" data-ctx="tts"><span>${isSpeaking ? 'Остановить озвучку' : 'Озвучить ответ'}</span></button>`}
+      ${msg.role === 'user' ? '<button class="sheet-row-btn" data-ctx="edit"><span>Редактировать сообщение</span></button>' : `<button class="sheet-row-btn" data-ctx="canvas-edit"><span>Редактор текста (Канвас)</span></button><button class="sheet-row-btn" data-ctx="make-podcast"><span>В аудио-подкаст (2 голоса)</span></button><button class="sheet-row-btn" data-ctx="tts"><span>${isSpeaking ? 'Остановить озвучку' : 'Озвучить ответ'}</span></button>`}
       <button class="sheet-row-btn" data-ctx="fork"><span>Ответвить диалог отсюда (Fork)</span></button>
       <button class="sheet-row-btn" data-ctx="bm"><span>${bm ? 'Убрать из закладок' : 'Сохранить в закладки'}</span></button>
       <button class="sheet-row-btn" data-ctx="read"><span>Режим чтения (на весь экран)</span></button>
       <button class="sheet-row-btn" data-ctx="share"><span>Поделиться текстом</span></button>
-      <button class="sheet-row-btn" data-ctx="share-card"><span>Поделиться карточкой PNG</span></button>
+      <button class="sheet-row-btn" data-ctx="share-card"><span>Карточка для сторис (9:16 / 1:1)</span></button>
       <button class="sheet-row-btn" data-ctx="share-link"><span>Поделиться публичной ссылкой</span></button>
       <button class="sheet-row-btn" data-ctx="export-docx"><span>Скачать Word (.docx)</span></button>
       <button class="sheet-row-btn" data-ctx="select"><span>Копировать часть текста</span></button>
@@ -2481,6 +2482,9 @@
       const btn = e.target.closest('[data-ctx]'); if (!btn) return;
       const act = btn.dataset.ctx; closeModal('contextModal');
       if (act === 'edit') editUserMessage(msg.id);
+      else if (act === 'canvas-edit') openCanvasEditor(msg.id);
+      else if (act === 'make-podcast') openPodcastForMessage(cleanText);
+      else if (act === 'share-card') openStoryCardGenerator(cleanText);
       else if (act === 'tts') speakText(msg.id, cleanText);
       else if (act === 'fork') forkChatAtMessage(msg.id);
       else if (act === 'bm') toggleBookmark(msg);
@@ -5100,10 +5104,14 @@
     $('publicShareTitle').textContent = item.title || 'Fox AI';
     const body = $('publicShareBody');
     if (item.kind === 'ide' && item.ide) {
+      if ($('publicShareBadge')) $('publicShareBadge').textContent = 'Мини-приложение · Сделано в Fox AI';
       const combined = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${item.ide.css || ''}</style></head><body>${item.ide.html || ''}${item.ide.js ? '<script>' + item.ide.js + '<\/script>' : ''}</body></html>`;
-      body.innerHTML = '<iframe id="publicShareFrame" sandbox="allow-scripts" style="width:100%;height:78dvh;border:1px solid var(--border);border-radius:14px;background:#fff;"></iframe>';
+      body.style.padding = '0';
+      body.innerHTML = '<iframe id="publicShareFrame" sandbox="allow-scripts" style="width:100%;height:100%;min-height:82dvh;border:none;background:#fff;display:block;"></iframe>';
       $('publicShareFrame').srcdoc = combined;
     } else {
+      body.style.padding = '18px 16px';
+      if ($('publicShareBadge')) $('publicShareBadge').textContent = 'Ответ · Сделано в Fox AI';
       body.innerHTML = `<div class="md-body" style="max-width:720px;margin:0 auto;">${renderMarkdown(String(item.text || ''), 'pub_share', false)}</div>`;
     }
     $('publicShareModal').classList.add('open');
@@ -5255,7 +5263,7 @@
       });
     }
 
-    if ($('btnOpenSettings')) $('btnOpenSettings').addEventListener('click', () => setTimeout(() => { renderFoxAchievements(); updateReferralUi(); }, 40));
+    if ($('btnOpenSettings')) $('btnOpenSettings').addEventListener('click', () => setTimeout(() => { renderFoxAchievements(); renderFoxEvolution(); updateReferralUi(); }, 40));
     checkAndRenderPublicShare();
   }
 
@@ -5539,6 +5547,509 @@
     }
   }
 
+
+  /* ==================== FOX AI v15.0 GROWTH & POWER FEATURES ==================== */
+  window.__foxSocraticMode = false;
+
+  function setSocraticMode(on) {
+    window.__foxSocraticMode = !!on;
+    if (on) { setDrawPhotoMode(false); }
+    if ($('socraticActiveChip')) $('socraticActiveChip').classList.toggle('show', window.__foxSocraticMode);
+  }
+
+  // ---- 1. Canvas Inline Paragraph Editor ----
+  const _canvasState = { msgId: null, blocks: [], selectedIdx: 0, undoStack: [] };
+
+  function renderCanvasBlocks() {
+    const box = $('canvasBlocks');
+    if (!box) return;
+    box.innerHTML = _canvasState.blocks.map((b, i) =>
+      `<div class="canvas-block ${i === _canvasState.selectedIdx ? 'selected' : ''}" data-cb-idx="${i}">${escapeHtml(b)}</div>`
+    ).join('');
+    if ($('btnCanvasUndo')) $('btnCanvasUndo').disabled = _canvasState.undoStack.length === 0;
+    if ($('canvasStatusHint')) $('canvasStatusHint').textContent = `Абзац ${_canvasState.selectedIdx + 1} из ${_canvasState.blocks.length}`;
+  }
+
+  function openCanvasEditor(msgId) {
+    const msg = findMsg(msgId);
+    if (!msg) return;
+    const v = getMsgVersion(msg);
+    const raw = (parseThinkText(v.text, '').visible || v.text || '').replace(/\[\[FOLLOWUPS:[\s\S]*?\]\]/gi, '').trim();
+    const parts = raw.split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+    _canvasState.msgId = msgId;
+    _canvasState.blocks = parts.length ? parts : [raw];
+    _canvasState.selectedIdx = 0;
+    _canvasState.undoStack = [];
+    renderCanvasBlocks();
+    if ($('canvasEditorModal')) $('canvasEditorModal').classList.add('open');
+  }
+
+  async function rewriteSelectedCanvasBlock(style) {
+    const idx = _canvasState.selectedIdx;
+    const snippet = _canvasState.blocks[idx];
+    if (!snippet) return;
+    const el = $('canvasBlocks') && $('canvasBlocks').querySelector(`[data-cb-idx="${idx}"]`);
+    if (el) el.classList.add('loading');
+    if ($('canvasStatusHint')) $('canvasStatusHint').textContent = 'Переписываю абзац…';
+    try {
+      const res = await fetch('/api/improve-prompt', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'rewrite', style, text: snippet })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.rewritten) { showToast(data.message || 'Не удалось переписать абзац'); return; }
+      _canvasState.undoStack.push([..._canvasState.blocks]);
+      _canvasState.blocks[idx] = data.rewritten;
+      renderCanvasBlocks();
+      showToast('Абзац обновлён!');
+    } catch { showToast('Ошибка сети при правке'); }
+    finally { if (el) el.classList.remove('loading'); }
+  }
+
+  // ---- 2. Audio Podcast Mode (2-Speaker Script + Browser SpeechSynthesis) ----
+  const _podcastState = { lines: [], idx: 0, playing: false };
+
+  function stopPodcastPlayback() {
+    _podcastState.playing = false;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch {}
+    if ($('podcastStatus')) $('podcastStatus').textContent = 'Остановлено';
+    if ($('podcastScript')) $('podcastScript').querySelectorAll('.podcast-line').forEach(el => el.classList.remove('speaking'));
+  }
+
+  function renderPodcastScript() {
+    const box = $('podcastScript');
+    if (!box) return;
+    box.innerHTML = _podcastState.lines.map((ln, i) =>
+      `<div class="podcast-line" data-pod-idx="${i}"><div class="podcast-speaker">${ln.speaker === 'Б' ? 'Ведущий Б' : 'Ведущий А'}</div><div>${escapeHtml(ln.text)}</div></div>`
+    ).join('');
+  }
+
+  function playPodcastFrom(idx) {
+    if (!window.speechSynthesis) { showToast('Озвучка не поддерживается этим браузером'); return; }
+    if (!_podcastState.lines.length) return;
+    window.speechSynthesis.cancel();
+    _podcastState.playing = true;
+    _podcastState.idx = idx;
+    const voices = window.speechSynthesis.getVoices().filter(v => /^ru/i.test(v.lang));
+    const speakNext = () => {
+      if (!_podcastState.playing || _podcastState.idx >= _podcastState.lines.length) {
+        _podcastState.playing = false;
+        if ($('podcastStatus')) $('podcastStatus').textContent = 'Завершено';
+        if ($('podcastScript')) $('podcastScript').querySelectorAll('.podcast-line').forEach(el => el.classList.remove('speaking'));
+        return;
+      }
+      const curIdx = _podcastState.idx;
+      const item = _podcastState.lines[curIdx];
+      if ($('podcastStatus')) $('podcastStatus').textContent = `Реплика ${curIdx + 1} / ${_podcastState.lines.length}`;
+      if ($('podcastScript')) {
+        $('podcastScript').querySelectorAll('.podcast-line').forEach((el, j) => {
+          el.classList.toggle('speaking', j === curIdx);
+          if (j === curIdx) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+      }
+      const u = new SpeechSynthesisUtterance(item.text);
+      u.lang = 'ru-RU';
+      u.rate = state.settings.ttsRate || 1.02;
+      u.pitch = item.speaker === 'Б' ? 1.12 : 0.92;
+      if (voices.length >= 2) u.voice = item.speaker === 'Б' ? voices[1] : voices[0];
+      else if (voices.length === 1) u.voice = voices[0];
+      u.onend = () => { _podcastState.idx++; speakNext(); };
+      u.onerror = () => { _podcastState.playing = false; };
+      window.speechSynthesis.speak(u);
+    };
+    speakNext();
+  }
+
+  async function openPodcastForMessage(cleanText) {
+    const src = String(cleanText || '').replace(/\[\[FOLLOWUPS:[\s\S]*?\]\]/gi, '').trim();
+    if (src.length < 20) { showToast('Текст слишком короткий для подкаста'); return; }
+    stopPodcastPlayback();
+    _podcastState.lines = [];
+    if ($('podcastScript')) $('podcastScript').innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:13px;">Готовлю сценарий подкаста для двух ведущих…</div>';
+    if ($('podcastStatus')) $('podcastStatus').textContent = 'Генерация…';
+    openModal('podcastModal');
+    try {
+      const res = await fetch('/api/improve-prompt', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'podcast', text: src })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(data.lines) || !data.lines.length) {
+        if ($('podcastScript')) $('podcastScript').innerHTML = `<div style="padding:14px;color:var(--text-muted);">${escapeHtml(data.message || 'Не удалось создать подкаст.')}</div>`;
+        if ($('podcastStatus')) $('podcastStatus').textContent = 'Ошибка';
+        return;
+      }
+      _podcastState.lines = data.lines;
+      renderPodcastScript();
+      if ($('podcastStatus')) $('podcastStatus').textContent = `Готово (${data.lines.length} реплик)`;
+      try { localStorage.setItem('fox_podcast_count', String((Number(localStorage.getItem('fox_podcast_count')) || 0) + 1)); } catch {}
+    } catch {
+      if ($('podcastStatus')) $('podcastStatus').textContent = 'Ошибка сети';
+    }
+  }
+
+  // ---- 3. Share-to-Story Card Generator (9:16 & 1:1 Canvas PNG) ----
+  const _storyState = { text: '', ratio: '9:16', theme: 'dark' };
+
+  function drawStoryCardCanvas() {
+    const cv = $('storyPreviewCanvas');
+    if (!cv) return;
+    const isStory = _storyState.ratio === '9:16';
+    const W = 720, H = isStory ? 1280 : 720;
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const themes = {
+      dark: { bg1: '#07090f', bg2: '#131926', card: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.14)', text: '#f8fafc', muted: '#94a3b8', accent: '#ffffff' },
+      frost: { bg1: '#071426', bg2: '#0f2847', card: 'rgba(186,230,253,0.08)', border: 'rgba(186,230,253,0.22)', text: '#f0f9ff', muted: '#93c5fd', accent: '#7dd3fc' },
+      light: { bg1: '#f8fafc', bg2: '#e2e8f0', card: 'rgba(255,255,255,0.92)', border: 'rgba(15,23,42,0.12)', text: '#0f172a', muted: '#64748b', accent: '#0f172a' }
+    };
+    const th = themes[_storyState.theme] || themes.dark;
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, th.bg1); grad.addColorStop(1, th.bg2);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+    // Card panel
+    const pad = 44, topY = isStory ? 160 : 72, cardH = isStory ? 920 : 540;
+    ctx.fillStyle = th.card;
+    ctx.strokeStyle = th.border;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(pad, topY, W - pad * 2, cardH, 28);
+    ctx.fill(); ctx.stroke();
+
+    // Header brand
+    ctx.fillStyle = th.accent;
+    ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Fox AI', pad + 32, topY + 60);
+    ctx.fillStyle = th.muted;
+    ctx.font = '500 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Умный ответ', pad + 32, topY + 90);
+
+    // Body text word-wrap
+    const clean = String(_storyState.text || '').replace(/\[\[FOLLOWUPS:[\s\S]*?\]\]/gi, '').replace(/```[\s\S]*?```/g, '[код]').replace(/[#*_`]/g, '').trim();
+    ctx.fillStyle = th.text;
+    const fontSize = isStory ? 28 : 24;
+    const lineH = Math.round(fontSize * 1.45);
+    ctx.font = `500 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    const maxW = W - pad * 2 - 64;
+    const maxLines = isStory ? 17 : 10;
+    const words = clean.split(/\s+/);
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur); cur = w;
+        if (lines.length >= maxLines) break;
+      } else { cur = test; }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.length > 10) lines[maxLines - 1] = lines[maxLines - 1].slice(0, -3) + '…';
+
+    let y = topY + 150;
+    for (const ln of lines) { ctx.fillText(ln, pad + 32, y); y += lineH; }
+
+    // Footer watermark
+    ctx.fillStyle = th.muted;
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText('foxai-sepia.vercel.app', pad + 32, topY + cardH - 36);
+  }
+
+  function openStoryCardGenerator(cleanText) {
+    _storyState.text = cleanText || '';
+    openModal('storyCardModal');
+    setTimeout(drawStoryCardCanvas, 30);
+  }
+
+  // ---- 4. Fox Evolution & Unlockable Skins ----
+  const FOX_SKINS = [
+    { id: 'none', label: 'Стандарт', badge: '', req: () => true },
+    { id: 'glasses', label: 'Очки кодера', badge: '👓', req: s => s.hasCode },
+    { id: 'scarf', label: 'Зимний шарф', badge: '🧣', req: s => s.streak >= 2 },
+    { id: 'headphones', label: 'Наушники', badge: '🎧', req: s => s.deckCount >= 5 || s.podcasts >= 1 },
+    { id: 'crown', label: 'Корона', badge: '👑', req: s => s.refs >= 1 || s.xp >= 150 }
+  ];
+
+  function computeFoxProgress() {
+    let msgs = 0, hasCode = false;
+    for (const c of state.chats || []) {
+      msgs += (c.messages || []).length;
+      if (!hasCode && (c.messages || []).some(m => /```/.test(getMsgVersion(m).text || ''))) hasCode = true;
+    }
+    const streakTxt = $('actStreakLabel') ? $('actStreakLabel').textContent : '';
+    const streak = parseInt((streakTxt.match(/\d+/) || ['0'])[0], 10);
+    const deckCount = (state.flashDeck || []).length;
+    const refs = (window.__foxReferral && Number(window.__foxReferral.count)) || 0;
+    const imgs = Number(localStorage.getItem('fox_img_gen_count')) || 0;
+    const podcasts = Number(localStorage.getItem('fox_podcast_count')) || 0;
+    const xp = msgs * 4 + streak * 15 + deckCount * 5 + refs * 40 + imgs * 10 + podcasts * 12;
+    const levels = [
+      { lvl: 1, name: 'Лисёнок', min: 0, next: 50 },
+      { lvl: 2, name: 'Следопыт', min: 50, next: 150 },
+      { lvl: 3, name: 'Мудрый Лис', min: 150, next: 350 },
+      { lvl: 4, name: 'Хранитель', min: 350, next: 350 }
+    ];
+    let cur = levels[0];
+    for (const l of levels) { if (xp >= l.min) cur = l; }
+    const pct = cur.lvl === 4 ? 100 : Math.min(100, Math.round(((xp - cur.min) / (cur.next - cur.min)) * 100));
+    return { xp, cur, pct, msgs, hasCode, streak, deckCount, refs, imgs, podcasts };
+  }
+
+  function applyActiveFoxSkinBadge() {
+    const activeId = localStorage.getItem('fox_active_skin') || 'none';
+    const skin = FOX_SKINS.find(x => x.id === activeId) || FOX_SKINS[0];
+    const pill = document.querySelector('.fox-status-text');
+    if (pill && skin.badge && !pill.textContent.includes(skin.badge)) {
+      pill.dataset.skinBadge = skin.badge;
+    }
+  }
+
+  function renderFoxEvolution() {
+    const p = computeFoxProgress();
+    if ($('foxEvoRank')) $('foxEvoRank').textContent = `Ур. ${p.cur.lvl} · ${p.cur.name}`;
+    if ($('foxEvoXp')) $('foxEvoXp').textContent = p.cur.lvl === 4 ? `${p.xp} XP · MAX` : `${p.xp} / ${p.cur.next} XP`;
+    if ($('foxEvoFill')) $('foxEvoFill').style.width = `${p.pct}%`;
+    const activeId = localStorage.getItem('fox_active_skin') || 'none';
+    const row = $('foxSkinsRow');
+    if (!row) return;
+    row.innerHTML = FOX_SKINS.map(sk => {
+      const ok = sk.req(p);
+      const isAct = activeId === sk.id && ok;
+      return `<button type="button" class="fox-skin-btn ${ok ? 'unlocked' : 'locked'} ${isAct ? 'active' : ''}" data-fox-skin="${sk.id}" ${ok ? '' : 'disabled'}>${sk.badge ? sk.badge + ' ' : ''}${escapeHtml(sk.label)}</button>`;
+    }).join('');
+    applyActiveFoxSkinBadge();
+  }
+
+  // ---- 5. Fox Wrapped (Monthly/Year Recap Slides + PNG Export) ----
+  const _wrappedState = { slides: [], idx: 0, summary: null };
+
+  function buildWrappedSlides() {
+    const p = computeFoxProgress();
+    const folderCounts = {};
+    const hourBuckets = { 'Утро': 0, 'День': 0, 'Вечер': 0, 'Ночь': 0 };
+    for (const c of state.chats || []) {
+      const f = c.folder || 'Все';
+      folderCounts[f] = (folderCounts[f] || 0) + (c.messages || []).length;
+      for (const m of c.messages || []) {
+        const ts = getMsgVersion(m).ts || c.updatedAt || Date.now();
+        const h = new Date(ts).getHours();
+        if (h >= 6 && h < 12) hourBuckets['Утро']++;
+        else if (h >= 12 && h < 18) hourBuckets['День']++;
+        else if (h >= 18 && h < 23) hourBuckets['Вечер']++;
+        else hourBuckets['Ночь']++;
+      }
+    }
+    const topFolder = Object.entries(folderCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Идеи';
+    const topTime = Object.entries(hourBuckets).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Вечер';
+    const archetype = p.hasCode && topTime === 'Ночь' ? 'Ночной архитектор'
+      : p.hasCode ? 'Инженер будущего'
+      : p.deckCount >= 5 ? 'Мастер знаний'
+      : topFolder === 'Учёба' ? 'Исследователь'
+      : 'Генератор идей';
+    _wrappedState.summary = { msgs: p.msgs, chats: (state.chats || []).length, topFolder, topTime, archetype, rank: p.cur.name, xp: p.xp };
+    _wrappedState.slides = [
+      { kicker: 'FOX WRAPPED · АКТИВНОСТЬ', big: String(p.msgs), title: 'сообщений вместе с Fox AI', sub: `В ${(state.chats || []).length} диалогах · Любимое время: ${topTime}` },
+      { kicker: 'ГЛАВНЫЙ ФОКУС', big: topFolder, title: 'твоя главная тема', sub: `Серия активности: ${p.streak} дн. · Карточек SM-2: ${p.deckCount}` },
+      { kicker: 'ТВОЙ АРХЕТИП', big: '🦊', title: archetype, sub: `Уровень лисы: ${p.cur.name} (${p.xp} XP)` },
+      { kicker: 'ИТОГОВАЯ КАРТОЧКА', big: `${p.cur.name}`, title: `${archetype} · ${p.msgs} сообщ.`, sub: 'Скачай карточку PNG и поделись с друзьями в Telegram или сторис!' }
+    ];
+    _wrappedState.idx = 0;
+  }
+
+  function renderWrappedSlide() {
+    const sl = _wrappedState.slides[_wrappedState.idx];
+    if (!sl) return;
+    if ($('wrappedProgress')) {
+      $('wrappedProgress').innerHTML = _wrappedState.slides.map((_, i) =>
+        `<div class="wrapped-seg ${i < _wrappedState.idx ? 'done' : (i === _wrappedState.idx ? 'active' : '')}"></div>`
+      ).join('');
+    }
+    if ($('wrappedStage')) {
+      $('wrappedStage').innerHTML = `<div class="wrapped-kicker">${escapeHtml(sl.kicker)}</div><div class="wrapped-big">${escapeHtml(sl.big)}</div><div class="wrapped-title">${escapeHtml(sl.title)}</div><div class="wrapped-sub">${escapeHtml(sl.sub)}</div>`;
+    }
+    if ($('btnWrappedPrev')) $('btnWrappedPrev').disabled = _wrappedState.idx === 0;
+    if ($('btnWrappedNext')) $('btnWrappedNext').disabled = _wrappedState.idx >= _wrappedState.slides.length - 1;
+  }
+
+  function downloadWrappedPng() {
+    const s = _wrappedState.summary;
+    if (!s) return;
+    const cv = document.createElement('canvas');
+    cv.width = 720; cv.height = 1280;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 720, 1280);
+    g.addColorStop(0, '#070b14'); g.addColorStop(1, '#11223d');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1280);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(44, 150, 632, 940, 32); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#93c5fd'; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText('FOX WRAPPED · ИТОГИ', 86, 230);
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 54px system-ui, sans-serif'; ctx.fillText(s.archetype, 86, 330);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '600 30px system-ui, sans-serif';
+    ctx.fillText(`Сообщений: ${s.msgs}`, 86, 460);
+    ctx.fillText(`Диалогов: ${s.chats}`, 86, 520);
+    ctx.fillText(`Главная тема: ${s.topFolder}`, 86, 580);
+    ctx.fillText(`Любимое время: ${s.topTime}`, 86, 640);
+    ctx.fillText(`Уровень лисы: ${s.rank} (${s.xp} XP)`, 86, 700);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '600 24px system-ui, sans-serif'; ctx.fillText('foxai-sepia.vercel.app', 86, 1030);
+    const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'fox-ai-wrapped.png'; a.click();
+    showToast('Карточка Fox Wrapped сохранена!');
+  }
+
+  function bindV15Features() {
+    if ($('btnModeSocratic')) $('btnModeSocratic').addEventListener('click', () => { closeModal('attachModal'); setSocraticMode(!window.__foxSocraticMode); elComposer.focus(); });
+    if ($('socraticActiveChip')) $('socraticActiveChip').addEventListener('click', () => setSocraticMode(false));
+
+    // Canvas Editor
+    if ($('canvasBlocks')) {
+      $('canvasBlocks').addEventListener('click', e => {
+        const blk = e.target.closest('[data-cb-idx]');
+        if (!blk) return;
+        _canvasState.selectedIdx = Number(blk.dataset.cbIdx) || 0;
+        renderCanvasBlocks();
+      });
+    }
+    if ($('canvasToolbar')) {
+      $('canvasToolbar').addEventListener('click', e => {
+        const chip = e.target.closest('[data-cw]');
+        if (chip) rewriteSelectedCanvasBlock(chip.dataset.cw);
+      });
+    }
+    if ($('btnCanvasUndo')) {
+      $('btnCanvasUndo').addEventListener('click', () => {
+        if (!_canvasState.undoStack.length) return;
+        _canvasState.blocks = _canvasState.undoStack.pop();
+        renderCanvasBlocks();
+      });
+    }
+    if ($('btnCanvasSave')) {
+      $('btnCanvasSave').addEventListener('click', () => {
+        const msg = findMsg(_canvasState.msgId);
+        if (msg) {
+          const v = getMsgVersion(msg);
+          v.text = _canvasState.blocks.join('\n\n');
+          saveChats(true);
+          renderMessages(false);
+          showToast('Изменения сохранены в чат');
+        }
+        if ($('canvasEditorModal')) $('canvasEditorModal').classList.remove('open');
+      });
+    }
+    if ($('btnCanvasClose')) $('btnCanvasClose').addEventListener('click', () => $('canvasEditorModal').classList.remove('open'));
+
+    // Podcast
+    if ($('btnPodcastPlay')) $('btnPodcastPlay').addEventListener('click', () => playPodcastFrom(0));
+    if ($('btnPodcastStop')) $('btnPodcastStop').addEventListener('click', stopPodcastPlayback);
+    if ($('btnPodcastClose')) $('btnPodcastClose').addEventListener('click', () => { stopPodcastPlayback(); closeModal('podcastModal'); });
+    if ($('podcastScript')) {
+      $('podcastScript').addEventListener('click', e => {
+        const ln = e.target.closest('[data-pod-idx]');
+        if (ln) playPodcastFrom(Number(ln.dataset.podIdx) || 0);
+      });
+    }
+
+    // Story Card Generator
+    if ($('storyRatioSeg')) {
+      $('storyRatioSeg').addEventListener('click', e => {
+        const b = e.target.closest('[data-sr]'); if (!b) return;
+        _storyState.ratio = b.dataset.sr;
+        $('storyRatioSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+        drawStoryCardCanvas();
+      });
+    }
+    if ($('storyThemeSeg')) {
+      $('storyThemeSeg').addEventListener('click', e => {
+        const b = e.target.closest('[data-st]'); if (!b) return;
+        _storyState.theme = b.dataset.st;
+        $('storyThemeSeg').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+        drawStoryCardCanvas();
+      });
+    }
+    if ($('btnStoryDownload')) {
+      $('btnStoryDownload').addEventListener('click', () => {
+        const cv = $('storyPreviewCanvas'); if (!cv) return;
+        const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'fox-ai-story.png'; a.click();
+        showToast('Карточка сохранена!');
+      });
+    }
+    if ($('btnStoryShare')) {
+      $('btnStoryShare').addEventListener('click', async () => {
+        const cv = $('storyPreviewCanvas'); if (!cv) return;
+        try {
+          const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+          const file = new File([blob], 'fox-ai-story.png', { type: 'image/png' });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: 'Fox AI', files: [file] });
+            return;
+          }
+        } catch {}
+        const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'fox-ai-story.png'; a.click();
+        showToast('Карточка сохранена для публикации');
+      });
+    }
+
+    // Fox Skins Picker
+    if ($('foxSkinsRow')) {
+      $('foxSkinsRow').addEventListener('click', e => {
+        const btn = e.target.closest('[data-fox-skin]');
+        if (!btn || btn.disabled) return;
+        try { localStorage.setItem('fox_active_skin', btn.dataset.foxSkin); } catch {}
+        renderFoxEvolution();
+        showToast('Образ лисы обновлён!');
+      });
+    }
+
+    // Fox Wrapped
+    if ($('btnOpenWrapped')) {
+      $('btnOpenWrapped').addEventListener('click', () => {
+        buildWrappedSlides();
+        renderWrappedSlide();
+        $('wrappedModal').classList.add('open');
+      });
+    }
+    if ($('btnWrappedClose')) $('btnWrappedClose').addEventListener('click', () => $('wrappedModal').classList.remove('open'));
+    if ($('btnWrappedPrev')) $('btnWrappedPrev').addEventListener('click', () => { if (_wrappedState.idx > 0) { _wrappedState.idx--; renderWrappedSlide(); } });
+    if ($('btnWrappedNext')) $('btnWrappedNext').addEventListener('click', () => { if (_wrappedState.idx < _wrappedState.slides.length - 1) { _wrappedState.idx++; renderWrappedSlide(); } });
+    if ($('btnWrappedDownload')) $('btnWrappedDownload').addEventListener('click', downloadWrappedPng);
+
+
+    // v15.1 Floating Attach Popover navigation & deep-mode toggle
+    const syncDeepPopPill = () => {
+      const pill = $('deepPopPill');
+      if (!pill) return;
+      const isDeep = state.mode === 'deep';
+      pill.textContent = isDeep ? 'Вкл' : 'Выкл';
+      pill.classList.toggle('on', isDeep);
+    };
+    const resetAttachPopoverView = () => {
+      if ($('attachMainView')) $('attachMainView').classList.remove('hidden');
+      if ($('attachMoreView')) $('attachMoreView').classList.add('hidden');
+      syncDeepPopPill();
+    };
+    if ($('btnAttach')) $('btnAttach').addEventListener('click', resetAttachPopoverView);
+    if ($('btnAttachMore')) {
+      $('btnAttachMore').addEventListener('click', () => {
+        if ($('attachMainView')) $('attachMainView').classList.add('hidden');
+        if ($('attachMoreView')) $('attachMoreView').classList.remove('hidden');
+      });
+    }
+    if ($('btnAttachBack')) {
+      $('btnAttachBack').addEventListener('click', resetAttachPopoverView);
+    }
+    if ($('btnToggleDeepPop')) {
+      $('btnToggleDeepPop').addEventListener('click', () => {
+        const nextBtn = state.mode === 'deep' ? $('btnModeFast') : $('btnModeDeep');
+        if (nextBtn) nextBtn.click();
+        syncDeepPopPill();
+        showToast(state.mode === 'deep' ? 'Глубокий режим включён' : 'Быстрый режим включён');
+      });
+    }
+    syncDeepPopPill();
+
+    renderFoxEvolution();
+  }
+
   /* ==================== REAL ASYNC INIT (ZERO ARTIFICIAL DELAY, SECTION 7.4) ==================== */
   async function bootstrap() {
     applyTheme(state.theme);
@@ -5551,6 +6062,7 @@
     bindV11VisualEvents();
     bindV12Features();
     bindV13Features();
+    bindV15Features();
     renderAll();
     updateFoxMood();
     updateDeckBadge();
