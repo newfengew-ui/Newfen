@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-font="md" data-density="normal" data-font-family="sans" data-radius="normal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000" id="metaThemeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fox AI">
+<title>Fox AI</title>
+<!-- SRI: при деплое закрепите точные SHA-384 хеши командой: curl -s <URL> | openssl dgst -sha384 -binary | openssl base64 -A -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.7/dist/purify.min.js" integrity="sha384-qJNkHwhlYywDHfyoEe1np+1lYvX/8x+3gHCKFhSSBMQyCFlvFnn+zXmaebXl21rV" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/fox-icon-192.png">
+<link rel="icon" type="image/webp" href="/fox-avatar.webp">
+<link rel="apple-touch-icon" sizes="180x180" href="/fox-icon-192.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="sel-ask-pop" id="selAskPop" role="toolbar" aria-label="Действия с выделенным текстом"><button class="sel-ask-btn primary" id="btnSelAsk">Уточнить</button><button class="sel-ask-btn" id="btnSelSimple">Объяснить проще</button></div>
+<div class="drop-overlay" id="dropOverlay"><div class="drop-overlay-box"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom:8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><div style="font-size:15px;font-weight:600;">Отпустите файлы</div><div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Фото, видео, PDF, DOCX, XLSX, CSV и код</div></div></div>
+
+<!-- ==================== SPLASH SCREEN (REAL INIT) ==================== -->
+<div id="splash" role="status" aria-label="Загрузка Fox AI">
+  <img class="splash-avatar-img" src="/fox-avatar.webp" alt="Fox AI">
+  <div class="splash-title">Fox AI</div>
+  <div class="splash-status" id="splashStatus">Инициализация хранилища…</div>
+</div>
+
+<!-- ==================== YANDEX ID AUTH GATE (v6.2) ==================== -->
+<div id="authGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
+  <div class="auth-card">
+    <img class="auth-avatar-img" src="/fox-avatar.webp" alt="Fox AI">
+    <h1 class="auth-title" id="authGateTitle">Fox AI</h1>
+    <p class="auth-sub">Войдите через Яндекс ID, чтобы открыть главное меню и продолжить работу</p>
+    <button type="button" class="btn-yandex-id" id="btnYandexLogin">
+      <span class="ya-badge-icon" aria-hidden="true">Я</span>
+      <span id="btnYandexLoginText">Войти с Яндекс ID</span>
+    </button>
+    <div class="auth-status" id="authGateStatus" aria-live="polite"></div>
+    <div class="auth-foot">После подтверждения вы автоматически вернётесь в главное меню Fox AI. Чаты хранятся локально на вашем устройстве.</div>
+  </div>
+</div>
+
+
+<!-- ==================== MAIN APP ==================== -->
+<div class="app" id="app">
+  <div class="offline-banner" id="offlineBanner" role="alert">Нет подключения к интернету — доступны история, закладки и локальные инструменты</div>
+  <div class="incognito-banner" id="incognitoBanner">Режим Инкогнито: сообщения и временные файлы не сохраняются на этом устройстве, но передаются внешнему ИИ-сервису для генерации ответа.</div>
+  <div class="pwa-install-banner" id="pwaInstallBanner" role="region" aria-label="Установка приложения">
+    <div class="pwa-install-banner-left">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Установить Fox AI как приложение</span>
+    </div>
+    <div class="pwa-install-banner-actions">
+      <button class="code-btn primary" id="btnPwaBannerInstall" style="height:30px;padding:0 12px;">Установить</button>
+      <button class="icon-btn" id="btnPwaBannerClose" aria-label="Скрыть баннер установки" style="width:30px;height:30px;min-width:30px;min-height:30px;">×</button>
+    </div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <button class="icon-btn" id="btnMenu" aria-label="Открыть историю чатов">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="14" y2="16"/></svg>
+      </button>
+
+      <button class="brand-pill" id="btnHeaderTitle" aria-label="Открыть настройки Fox AI">
+        <img class="topbar-brand-avatar" src="/fox-avatar.webp" alt="Fox AI">
+        <span class="brand-title" id="headerTitle">Fox AI</span>
+        <span class="incognito-pill" id="incognitoPill">Инкогнито</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="opacity:0.55;"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnNewChatTop" aria-label="Создать новый чат" title="Новый чат">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button class="icon-btn" id="btnHeaderMore" aria-label="Дополнительные действия чата" title="Ещё">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="chat-search-bar" id="chatSearchBar">
+      <input type="search" class="chat-search-input" id="chatSearchInput" placeholder="Поиск по сообщениям..." aria-label="Поиск по сообщениям">
+      <span class="chat-search-count" id="chatSearchCount">0/0</span>
+      <button class="icon-btn" id="btnSearchPrev" aria-label="Предыдущее совпадение" style="min-width:34px;min-height:34px;width:34px;height:34px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg></button>
+      <button class="icon-btn" id="btnSearchNext" aria-label="Следующее совпадение" style="min-width:34px;min-height:34px;width:34px;height:34px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+      <button class="icon-btn" id="btnSearchClose" aria-label="Закрыть поиск" style="min-width:34px;min-height:34px;width:34px;height:34px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </header>
+
+  <main class="chat-scroll" id="chatScroll">
+    <div class="chat-container" id="chatContainer" aria-live="polite"></div>
+  </main>
+
+  <div class="scroll-jump-stack">
+    <button class="scroll-jump-btn" id="btnScrollTop" aria-label="Перейти к началу диалога" title="В начало">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+    </button>
+    <button class="scroll-jump-btn" id="btnScrollBottom" aria-label="Перейти к концу диалога" title="Вниз">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+    </button>
+  </div>
+
+  <div class="memory-suggest-bar" id="memorySuggestBar">
+    <div class="memory-suggest-text" id="memorySuggestText"></div>
+    <div class="memory-suggest-actions">
+      <button class="pill-btn" id="btnMemAccept">Запомнить</button>
+      <button class="pill-btn-ghost" id="btnMemDismiss" aria-label="Скрыть подсказку памяти">×</button>
+    </div>
+  </div>
+
+  <footer class="composer-area">
+    <div class="composer-inner">
+      <div class="slash-menu" id="slashMenu"></div>
+
+      <div class="calc-bar" id="calcBar">
+        <span id="calcResult">= 0</span>
+        <div style="display:flex;gap:6px;">
+          <button class="code-btn" id="btnCalcCopy">Копировать</button>
+          <button class="code-btn primary" id="btnCalcInsert">Вставить</button>
+        </div>
+      </div>
+
+      <div class="composer-status" id="composerStatus" aria-live="polite">
+        <span style="display:inline-flex;align-items:center;"><img class="stream-fox-mini" id="streamFoxMini" alt=""><span class="gen-dot" style="display:inline-block;margin-right:6px;"></span><span id="composerStatusText">Подготовка запроса…</span></span>
+        <button class="code-btn" id="btnStopGenInline" aria-label="Остановить генерацию">Стоп</button>
+      </div>
+
+      <div class="queue-bar" id="queueBar">
+        <div class="queue-head-row">
+          <span class="queue-head" id="queueHead">Очередь</span>
+          <button class="code-btn" id="btnClearQueue" style="height:24px;font-size:11px;">Очистить</button>
+        </div>
+        <div id="queueList"></div>
+      </div>
+
+      <div class="quote-bar" id="quoteBar">
+        <div class="quote-bar-text" id="quoteBarText"></div>
+        <button class="icon-btn" id="btnQuoteClose" aria-label="Убрать цитату" style="min-width:30px;min-height:30px;width:30px;height:30px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="att-preview-bar" id="attPreviewBar"></div>
+
+      <div class="active-chips-row">
+        <button class="mode-active-chip" id="modeActiveChip" aria-label="Выключить глубокий режим">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+          <span>Глубокий режим</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
+        <button class="mode-active-chip" id="formatActiveChip" aria-label="Сбросить формат ответа">
+          <span id="formatActiveLabel">Кратко</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
+        <button type="button" class="mode-active-chip smart-improve-chip" id="btnImprovePrompt" aria-label="Улучшить запрос">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+          <span id="btnImprovePromptText">Улучшить промпт</span>
+        </button>
+        <button class="mode-active-chip" id="drawActiveChip" aria-label="Выключить режим рисования">
+          <span>Нарисовать фото</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
+        <button class="mode-active-chip" id="studyActiveChip" aria-label="Выключить режим учёбы по фото">
+          <span>Учёба по фото</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
+        <button class="mode-active-chip" id="projectActiveChip" aria-label="Отвязать проект">
+          <span id="projectActiveLabel">Проект</span>
+          <span style="opacity:0.6;">×</span>
+        </button>
+      </div>
+
+      <div class="composer-box">
+        <button class="composer-circle-btn" id="btnAttach" aria-label="Прикрепить файл или выбрать режим" title="Прикрепить и режим">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <textarea id="composerInput" class="composer-textarea" rows="1" placeholder="Спросите Fox AI…" aria-label="Поле ввода сообщения"></textarea>
+        <button type="button" class="composer-mic-btn" id="btnVoiceInput" aria-label="Голосовой ввод" title="Голосовой ввод">
+          <svg class="mic-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button class="send-btn" id="btnSend" aria-label="Отправить сообщение">
+          <svg id="sendIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ==================== SIDEBAR DRAWER ==================== -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-label="История чатов">
+  <div class="drawer-brand-row">
+    <div class="drawer-brand">
+      <img class="drawer-brand-avatar" src="/fox-avatar.webp" alt="Fox AI">
+      <span>Fox AI</span>
+    </div>
+    <button class="icon-btn" id="btnThemeToggle" aria-label="Переключить тему оформления" title="Переключить тему" style="width:36px;height:36px;min-width:36px;min-height:36px;">
+      <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+
+  <div class="drawer-search-row">
+    <input type="search" class="drawer-search" id="drawerSearch" placeholder="Поиск по чатам…" aria-label="Поиск по истории чатов">
+    <button class="icon-btn" id="btnDrawerFilters" aria-label="Фильтры и массовые действия" title="Папки и управление" style="width:38px;height:38px;min-width:38px;min-height:38px;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="drawer-new-row">
+    <button class="new-chat-btn" id="btnNewChatDrawer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Новый чат</span>
+    </button>
+  </div>
+
+  <div class="drawer-filters-panel" id="drawerFiltersPanel">
+    <div class="drawer-tools-row" style="padding:0;">
+      <button class="code-btn" id="btnSortChats" aria-label="Сортировка чатов">По дате ↓</button>
+      <button class="code-btn" id="btnBulkMode" aria-label="Массовое выделение чатов">Выбрать</button>
+    </div>
+    <div class="bulk-bar" id="bulkBar">
+      <span id="bulkCount" style="font-size:12px;font-weight:600;">Выбрано: 0</span>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        <button class="code-btn" id="btnBulkFolder">В папку</button>
+        <button class="code-btn" id="btnBulkArchive">В архив</button>
+        <button class="code-btn primary" id="btnBulkDelete">Удалить</button>
+      </div>
+    </div>
+    <div class="folder-chips" id="folderChips" style="padding:0;">
+      <button class="folder-chip active" data-folder="Все">Все</button>
+      <button class="folder-chip" data-folder="Код">Код</button>
+      <button class="folder-chip" data-folder="Учёба">Учёба</button>
+      <button class="folder-chip" data-folder="Идеи">Идеи</button>
+      <button class="folder-chip" data-folder="Работа">Работа</button>
+      <button class="folder-chip" data-folder="Избранное">Избранное</button>
+      <button class="folder-chip" data-folder="Архив">Архив</button>
+    </div>
+    <div class="cfilter-row" id="contentFilterRow">
+      <button class="cfilter-btn active" data-cfilter="all">Все типы</button>
+      <button class="cfilter-btn" data-cfilter="code">С кодом</button>
+      <button class="cfilter-btn" data-cfilter="files">С файлами</button>
+      <button class="cfilter-btn" data-cfilter="charts">С графиками</button>
+    </div>
+  </div>
+
+  <div class="chat-list" id="chatList"></div>
+
+  <div class="drawer-footer-min">
+    <button class="profile-settings-row" id="btnOpenSettings" aria-label="Открыть настройки Fox AI">
+      <div class="profile-left">
+        <div class="profile-avatar" id="profileAvatar">П</div>
+        <div style="text-align:left;min-width:0;">
+          <div class="profile-name" id="profileName">Пользователь</div>
+          <div class="profile-sub" id="drawerQuotaSub">Настройки · 50 / 50</div>
+        </div>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--text-muted);flex-shrink:0;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</aside>
+
+<!-- ==================== 7-CATEGORY DRILL-DOWN SETTINGS HUB ==================== -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-label="Настройки Fox AI">
+  <div class="sheet settings-sheet-full">
+    <div class="settings-header">
+      <div class="settings-header-left">
+        <button class="icon-btn settings-back-btn" id="btnSettingsBack" aria-label="Назад к категориям настроек">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span class="settings-header-title" id="settingsTitle">Настройки</span>
+      </div>
+      <button class="icon-btn" data-close-modal="settingsModal" aria-label="Закрыть настройки" style="width:36px;height:36px;min-width:36px;min-height:36px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <div class="settings-body">
+      <input type="search" class="field-input" id="settingsSearch" placeholder="Поиск по настройкам…" aria-label="Поиск по настройкам" style="height:38px;margin-bottom:12px;border-radius:12px;">
+
+      <div class="ya-account-card hidden" id="yaAccountCard">
+        <div class="ya-account-left">
+          <div class="ya-account-avatar" id="yaAccountAvatar">П</div>
+          <div class="ya-account-meta">
+            <div class="ya-account-name" id="yaAccountName">Пользователь</div>
+            <div class="ya-account-sub" id="yaAccountSub">Яндекс ID</div>
+          </div>
+        </div>
+        <button type="button" class="ya-logout-btn" id="btnYandexLogout">Выйти</button>
+      </div>
+
+                  <div class="act-dash" id="referralCard" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="act-dash-head" style="margin-bottom:0;">
+          <span class="act-dash-title">Пригласить друга</span>
+          <span class="act-dash-streak" id="refStatsLabel">+10 запросов · +1 фото</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">За каждого друга, вошедшего по вашей ссылке, оба получаете +10 к дневному лимиту и +1 генерацию фото.</div>
+        <button type="button" class="code-btn primary" id="btnCopyRefLink" style="height:36px;justify-content:center;width:100%;">Скопировать реферальную ссылку</button>
+        <div style="display:flex;gap:6px;margin-top:2px;">
+          <input type="text" class="field-input" id="inpRedeemPromo" placeholder="Есть промокод?" aria-label="Введите промокод" style="height:34px;flex:1;font-size:12.5px;text-transform:uppercase;">
+          <button type="button" class="code-btn" id="btnRedeemPromo" style="height:34px;padding:0 12px;">Применить</button>
+        </div>
+      </div>
+      <div class="act-dash hidden" id="adminPanelCard" style="display:flex;flex-direction:column;gap:8px;border-color:var(--accent);">
+        <div class="act-dash-head" style="margin-bottom:0;">
+          <span class="act-dash-title">Админ-панель владельца</span>
+          <span class="act-dash-streak" id="adminRedisState">Admin</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 72px 72px;gap:6px;">
+          <input type="text" class="field-input" id="admPromoCode" placeholder="Код (FOX2027)" style="height:34px;font-size:12px;text-transform:uppercase;">
+          <input type="number" class="field-input" id="admPromoReq" value="20" min="0" max="200" title="+Запросов" style="height:34px;font-size:12px;">
+          <input type="number" class="field-input" id="admPromoImg" value="2" min="0" max="30" title="+Фото" style="height:34px;font-size:12px;">
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input type="number" class="field-input" id="admPromoUses" value="50" min="1" max="10000" placeholder="Активаций" style="height:34px;width:110px;font-size:12px;">
+          <button type="button" class="code-btn primary" id="btnAdmCreatePromo" style="height:34px;flex:1;justify-content:center;">Создать промокод</button>
+        </div>
+        <div id="admPromoList" style="display:flex;flex-direction:column;gap:5px;font-size:12px;"></div>
+      </div>
+
+      <div class="act-dash" id="cloudSyncCard" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="act-dash-head" style="margin-bottom:0;">
+          <span class="act-dash-title">Облачная синхронизация</span>
+          <span class="act-dash-streak" id="cloudSyncStatus">Локально</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" class="code-btn" id="btnCloudPush" style="height:34px;justify-content:center;">Сохранить в облако</button>
+          <button type="button" class="code-btn" id="btnCloudPull" style="height:34px;justify-content:center;">Загрузить из облака</button>
+        </div>
+      </div>
+
+      <div class="act-dash" id="activityDash">
+        <div class="act-dash-head">
+          <span class="act-dash-title">Активность Fox AI</span>
+          <span class="act-dash-streak" id="actStreakLabel">Серия: 0 дн.</span>
+        </div>
+        <div class="act-stats-row">
+          <div class="act-stat"><div class="act-stat-v" id="actStatChats">0</div><div class="act-stat-l">Чатов</div></div>
+          <div class="act-stat"><div class="act-stat-v" id="actStatMsgs">0</div><div class="act-stat-l">Сообщений</div></div>
+          <div class="act-stat"><div class="act-stat-v" id="actStatDeck">0</div><div class="act-stat-l">Карточек SM-2</div></div>
+        </div>
+        <div class="act-heatmap" id="actHeatmap" aria-label="Тепловая карта активности за 49 дней"></div>
+        <div class="fox-ach-row" id="foxAchievements"></div>
+      </div>
+
+      <div class="settings-root-list" id="settingsRootList">
+        <button class="settings-cat-row" data-scat="general" data-scat-title="Общие">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Общие</div><div class="settings-cat-sub">Тема, шрифт, отображение, поведение, озвучка</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="settings-cat-row" data-scat="personal" data-scat-title="Персонализация">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Персонализация</div><div class="settings-cat-sub">Инструкции, память ИИ, имя и стиль общения</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="settings-cat-row" data-scat="chats" data-scat-title="Чаты">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Чаты</div><div class="settings-cat-sub">История, архив, массовые действия, вид сообщений</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="settings-cat-row" data-scat="data" data-scat-title="Файлы и данные">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Файлы и данные</div><div class="settings-cat-sub">Экспорт, импорт бэкапов, вложения, очистка</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="settings-cat-row" data-scat="tools" data-scat-title="Инструменты">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Инструменты</div><div class="settings-cat-sub">Промпты, закладки, Мини-IDE, видео-кадры</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="settings-cat-row" data-scat="privacy" data-scat-title="Конфиденциальность">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Конфиденциальность</div><div class="settings-cat-sub">Режим Инкогнито, локальное хранение данных</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="settings-cat-row" data-scat="about" data-scat-title="Дополнительно">
+          <span class="settings-cat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+          <span class="settings-cat-meta"><div class="settings-cat-title">Дополнительно</div><div class="settings-cat-sub">О Fox AI, диагностика, лимит, установка PWA</div></span>
+          <svg class="settings-cat-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <!-- 1. ОБЩИЕ -->
+      <div class="settings-section hidden" data-section="general">
+        <div class="settings-section-title"><span>Оформление и отображение</span></div>
+        <div class="settings-card">
+          <div class="settings-row col" data-skeys="тема oled светлая бумага сепия внешний вид">
+            <div class="settings-row-label">Тема оформления</div>
+            <div class="seg-control" id="setThemeSeg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
+              <button class="seg-btn" data-set-theme="dark">OLED</button>
+              <button class="seg-btn" data-set-theme="graphite">Графит</button>
+              <button class="seg-btn" data-set-theme="terminal">Терминал</button>
+              <button class="seg-btn" data-set-theme="nightpaper">Ночь-бум.</button>
+              <button class="seg-btn" data-set-theme="light">Светлая</button>
+              <button class="seg-btn" data-set-theme="paper">Бумага</button>
+              <button class="seg-btn" data-set-theme="winter">Зима</button>
+            </div>
+          </div>
+          <div class="settings-row col" data-skeys="акцент цвет моно янтарь синий изумруд">
+            <div class="settings-row-label">Акцентный цвет</div>
+            <div class="accent-swatch-row" id="setAccentSeg">
+              <button class="accent-btn" data-set-accent="mono"><span class="accent-dot" style="background:var(--text);"></span>Моно</button>
+              <button class="accent-btn" data-set-accent="fox"><span class="accent-dot" style="background:#f59e0b;"></span>Лисий</button>
+              <button class="accent-btn" data-set-accent="ice"><span class="accent-dot" style="background:#38bdf8;"></span>Лёд</button>
+              <button class="accent-btn" data-set-accent="emerald"><span class="accent-dot" style="background:#10b981;"></span>Изумруд</button>
+            </div>
+          </div>
+          <div class="settings-row" data-skeys="размер текста шрифт s m l">
+            <div class="settings-row-label">Размер текста</div>
+            <div class="seg-control" id="setFontSeg"><button class="seg-btn" data-set-font="sm">S</button><button class="seg-btn" data-set-font="md">M</button><button class="seg-btn" data-set-font="lg">L</button></div>
+          </div>
+          <div class="settings-row" data-skeys="шрифт sans serif mono">
+            <div class="settings-row-label">Шрифт</div>
+            <div class="seg-control" id="setFontFamilySeg"><button class="seg-btn" data-set-ff="sans">Sans</button><button class="seg-btn" data-set-ff="serif">Serif</button><button class="seg-btn" data-set-ff="mono">Mono</button></div>
+          </div>
+          <div class="settings-row" data-skeys="скругление радиус углы">
+            <div class="settings-row-label">Скругление</div>
+            <div class="seg-control" id="setRadiusSeg"><button class="seg-btn" data-set-rad="sharp">Строго</button><button class="seg-btn" data-set-rad="normal">Норма</button><button class="seg-btn" data-set-rad="soft">Мягко</button></div>
+          </div>
+          <div class="settings-row" data-skeys="плотность отступы компактно свободно">
+            <div class="settings-row-label">Плотность</div>
+            <div class="seg-control" id="setDensitySeg"><button class="seg-btn" data-set-den="compact">Плотно</button><button class="seg-btn" data-set-den="comfortable">Норма</button><button class="seg-btn" data-set-den="spacious">Свободно</button></div>
+          </div>
+        </div>
+
+        <div class="settings-section-title" style="margin-top:14px;"><span>Поведение и озвучка</span></div>
+        <div class="settings-card">
+          <div class="settings-row" data-skeys="полноэкранный режим fullscreen">
+            <div><div class="settings-row-label">Полноэкранный режим</div><div class="settings-row-sub">Только ручное переключение</div></div>
+            <button class="code-btn" id="btnManualFullscreen" style="height:34px;padding:0 12px;">Переключить</button>
+          </div>
+          <div class="settings-row" data-skeys="новый год зима снег гирлянда праздник">
+            <div><div class="settings-row-label">Новогодний режим</div><div class="settings-row-sub">Новогодняя тема, таймер до Нового года и зимний стиль</div></div>
+            <button class="switch on" id="swWinterMode" role="switch" aria-checked="true" aria-label="Новогодний режим"></button>
+          </div>
+          <div class="settings-row" data-skeys="enter отправка клавиша">
+            <div><div class="settings-row-label">Enter для отправки</div><div class="settings-row-sub">Shift+Enter — новая строка</div></div>
+            <button class="switch" id="swEnterSend" role="switch" aria-checked="false" aria-label="Enter для отправки"></button>
+          </div>
+          <div class="settings-row" data-skeys="лиса компаньон анимация генерация">
+            <div><div class="settings-row-label">Мини-лиса при генерации</div><div class="settings-row-sub">Показывать живую реакцию лисы во время ответа</div></div>
+            <button class="switch" id="swFoxCompanion" role="switch" aria-checked="true" aria-label="Мини-лиса при генерации"></button>
+          </div>
+          <div class="settings-row" data-skeys="вибрация отклик haptic">
+            <div><div class="settings-row-label">Виброотклик</div><div class="settings-row-sub">Лёгкая отдача при действиях</div></div>
+            <button class="switch" id="swHaptic" role="switch" aria-checked="true" aria-label="Виброотклик"></button>
+          </div>
+          <div class="settings-row" data-skeys="озвучка голос tts читать">
+            <div><div class="settings-row-label">Автоозвучка ответов</div><div class="settings-row-sub">Читать готовый ответ вслух</div></div>
+            <button class="switch" id="swAutoTts" role="switch" aria-checked="false" aria-label="Автоозвучка"></button>
+          </div>
+          <div class="settings-row" data-skeys="скорость речи озвучка tts">
+            <div class="settings-row-label">Скорость речи</div>
+            <div class="seg-control" id="setTtsRateSeg"><button class="seg-btn" data-set-tts="0.9">0.9×</button><button class="seg-btn" data-set-tts="1">1×</button><button class="seg-btn" data-set-tts="1.2">1.2×</button><button class="seg-btn" data-set-tts="1.4">1.4×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ПЕРСОНАЛИЗАЦИЯ -->
+      <div class="settings-section hidden" data-section="personal">
+        <div class="settings-section-title"><span>Параметры общения и память</span></div>
+        <div class="settings-card">
+          <div class="settings-row col" data-skeys="имя профиль пользователь">
+            <div class="settings-row-label">Ваше имя</div>
+            <input type="text" class="field-input" id="setUserName" placeholder="Как к вам обращаться..." style="margin-top:6px;">
+          </div>
+          <div class="settings-row col" data-skeys="тон стиль ответов кратко подробно код">
+            <div class="settings-row-label">Стиль ответов</div>
+            <div class="seg-control" id="setToneSeg" style="width:100%;justify-content:space-between;margin-top:4px;">
+              <button class="seg-btn" data-set-tone="balanced" style="flex:1;">Баланс</button>
+              <button class="seg-btn" data-set-tone="concise" style="flex:1;">Кратко</button>
+              <button class="seg-btn" data-set-tone="detailed" style="flex:1;">Подробно</button>
+              <button class="seg-btn" data-set-tone="coder" style="flex:1;">Код</button>
+            </div>
+          </div>
+          <div class="settings-row col" data-skeys="инструкция системный промпт роль">
+            <div class="settings-row-label">Пользовательские инструкции</div>
+            <textarea class="field-textarea" id="setCustomPrompt" placeholder="Например: отвечай по делу, сначала дай краткий вывод..." style="min-height:80px;margin-top:6px;"></textarea>
+          </div>
+          <div class="settings-row" data-skeys="память авто запоминание факты">
+            <div><div class="settings-row-label">Автопредложение памяти</div><div class="settings-row-sub">Предлагать сохранить важные факты</div></div>
+            <button class="switch" id="swAutoMem" role="switch" aria-checked="true" aria-label="Автопредложение памяти"></button>
+          </div>
+          <div class="settings-row" data-skeys="локальная память факты открыть">
+            <button class="sheet-row-btn" id="btnSetMemory" style="border:none;padding:2px 0;background:transparent;"><span>Локальная память Fox AI</span><span style="color:var(--text-muted);font-size:12.5px;">Открыть ›</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. ЧАТЫ -->
+      <div class="settings-section hidden" data-section="chats">
+        <div class="settings-section-title"><span>Управление историей и отображение</span></div>
+        <div class="settings-card">
+          <div class="settings-row" data-skeys="архив чаты скрытые история">
+            <button class="sheet-row-btn" id="btnSetOpenArchive" style="border:none;padding:2px 0;background:transparent;"><span>Открыть архив чатов</span><span style="color:var(--text-muted);font-size:12.5px;">Перейти ›</span></button>
+          </div>
+          <div class="settings-row" data-skeys="массовое выделение папки сортировка управление">
+            <button class="sheet-row-btn" id="btnSetManageChats" style="border:none;padding:2px 0;background:transparent;"><span>Папки, сортировка и массовые действия</span><span style="color:var(--text-muted);font-size:12.5px;">Открыть ›</span></button>
+          </div>
+          <div class="settings-row" data-skeys="подсказки продолжения followups">
+            <div><div class="settings-row-label">Подсказки продолжения</div><div class="settings-row-sub">Чипы под последним ответом</div></div>
+            <button class="switch" id="swFollowups" role="switch" aria-checked="true" aria-label="Подсказки продолжения"></button>
+          </div>
+          <div class="settings-row" data-skeys="нумерация строк код">
+            <div><div class="settings-row-label">Нумерация строк в коде</div><div class="settings-row-sub">Показывать номера в окнах кода</div></div>
+            <button class="switch" id="swCodeLines" role="switch" aria-checked="true" aria-label="Нумерация строк кода"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. ФАЙЛЫ И ДАННЫЕ -->
+      <div class="settings-section hidden" data-section="data">
+        <div class="settings-section-title"><span>Резервные копии и вложения</span></div>
+        <div class="settings-card">
+          <div class="settings-row col" data-skeys="экспорт импорт бэкап файлы вложения очистить">
+            <div class="sheet-list" style="width:100%;">
+              <button class="sheet-row-btn" id="btnSetExport"><span>Экспорт и импорт резервных копий</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetFilesLib"><span>Библиотека вложений</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetClearAll" style="border-color:var(--border-strong);font-weight:600;"><span>Очистить все локальные данные</span><span style="color:var(--text-muted);font-size:12px;">Сброс</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. ИНСТРУМЕНТЫ -->
+      <div class="settings-section hidden" data-section="tools">
+        <div class="settings-section-title"><span>Дополнительные инструменты</span></div>
+        <div class="settings-card">
+          <div class="settings-row col" data-skeys="промпты шаблоны закладки мини-ide код">
+            <div class="sheet-list" style="width:100%;">
+              <button class="sheet-row-btn" id="btnSetPrompts"><span>Библиотека промптов (команда /)</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetBookmarks"><span>Сохранённые закладки</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetProjects"><span>Проекты (общая база знаний)</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetArtifacts"><span>Галерея артефактов (код, графики, таблицы)</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetDeck"><span>Колода повторения SM-2</span><span id="deckDueBadge" style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetFileDiff"><span>Сравнение двух файлов (Diff)</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+              <button class="sheet-row-btn" id="btnSetOpenIde"><span>Мини-IDE (HTML / CSS / JS песочница)</span><span style="color:var(--text-muted);font-size:12px;">Запустить ›</span></button>
+            </div>
+          </div>
+          <div class="settings-row" data-skeys="видео кадры количество обработка">
+            <div><div class="settings-row-label">Кадры для анализа видео</div><div class="settings-row-sub">Аудиодорожка не анализируется</div></div>
+            <div class="seg-control" id="setVideoFramesSeg"><button class="seg-btn" data-set-vf="2">2</button><button class="seg-btn" data-set-vf="4">4</button><button class="seg-btn" data-set-vf="6">6</button><button class="seg-btn" data-set-vf="8">8</button></div>
+          </div>
+          <div class="settings-row col" data-skeys="калькулятор математика pdf файлы">
+            <div class="settings-row-label">Встроенные инструменты чата</div>
+            <div class="settings-row-sub" style="line-height:1.5;">• Введите <strong>= выражение</strong> в поле ввода для мгновенного расчёта.<br>• Введите <strong>/</strong> для вызова сохранённых промптов.<br>• Прикрепляйте фото, видео (до 50 МБ), PDF (до 15 МБ) и файлы кода через кнопку «+».</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. КОНФИДЕНЦИАЛЬНОСТЬ -->
+      <div class="settings-section hidden" data-section="privacy">
+        <div class="settings-section-title"><span>Приватность и хранение</span></div>
+        <div class="settings-card">
+          <div class="settings-row" data-skeys="инкогнито приватный режим без сохранения">
+            <div><div class="settings-row-label">Режим Инкогнито</div><div class="settings-row-sub">Не сохранять текущий диалог и файлы на устройстве</div></div>
+            <button class="switch" id="swSetIncognito" role="switch" aria-checked="false" aria-label="Режим Инкогнито"></button>
+          </div>
+          <div class="settings-row col" data-skeys="приватность хранение indexeddb внешний сервис данные">
+            <div class="settings-row-label">Как хранятся данные</div>
+            <div class="settings-row-sub" style="line-height:1.55;">
+              • История, память, закладки и файлы хранятся локально в <strong>IndexedDB</strong> вашего браузера.<br>
+              • В режиме Инкогнито данные не записываются в хранилище и удаляются при выходе.<br>
+              • Для генерации ответов текст запроса и вложения передаются внешнему ИИ-сервису (включая режим Инкогнито).
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section-title" style="margin-top:14px;"><span>Политика конфиденциальности</span></div>
+        <div class="settings-card">
+          <div class="settings-row col" data-skeys="политика конфиденциальность данные приватность удаление">
+            <div class="settings-row-label">Как Fox AI обрабатывает данные</div>
+            <div class="settings-row-sub" style="line-height:1.55;">
+              • История чатов, проекты, закладки и карточки SM-2 по умолчанию хранятся локально в IndexedDB вашего браузера.<br>
+              • Для входа используется защищённая HttpOnly-сессия Яндекс ID (логин, имя, email, аватар); секретные ключи хранятся только на сервере.<br>
+              • Текст текущего запроса передаётся на сервер исключительно для генерации ответа и не сохраняется в логах.<br>
+              • Облачная синхронизация выполняется только по вашему явному нажатию. Вы можете удалить все локальные данные в разделе «Файлы и данные».
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 7. ДОПОЛНИТЕЛЬНО -->
+      <div class="settings-section hidden" data-section="about" style="margin-bottom:0;">
+        <div class="settings-section-title"><span>Лимит и диагностика</span></div>
+        <div class="settings-card">
+          <div class="settings-row col" data-skeys="лимит запросы квота 50">
+            <div class="quota-box" style="width:100%;margin:0;padding:0;border:none;background:transparent;">
+              <div class="quota-row">
+                <span class="quota-label" id="quotaRemainLabel">Осталось: 50 из 50</span>
+                <span class="quota-val" id="quotaText">0 / 50</span>
+              </div>
+              <div class="quota-track"><div class="quota-fill" id="quotaFill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="settings-row col" data-skeys="диагностика статус indexeddb dompurify pdfjs сеть">
+            <div class="settings-row-label">Системная диагностика</div>
+            <div class="settings-row-sub" id="diagStatus" style="line-height:1.6;">Проверка модулей…</div>
+          </div>
+          <div class="settings-row" data-skeys="установка pwa приложение экран">
+            <button class="sheet-row-btn" id="btnInstallPwa" style="border:none;padding:2px 0;background:transparent;"><span>Установить Fox AI как приложение (PWA)</span><span id="pwaSettingsBadge" style="color:var(--text-muted);font-size:12.5px;">Установить</span></button>
+          </div>
+          <div class="settings-row col" data-skeys="информация версия fox ai горячие клавиши">
+            <div class="settings-row-label">Fox AI · Версия 6.0 Final</div>
+            <div class="settings-row-sub" id="aboutStats" style="line-height:1.55;">
+              Локальный клиентский счётчик: 50 запросов в сутки. Горячие клавиши: Ctrl/Cmd+K (поиск), Ctrl/Cmd+Shift+O (новый чат), Esc (закрыть).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="settingsSearchEmpty" class="hidden" style="text-align:center;padding:24px 12px;color:var(--text-muted);font-size:13px;">По запросу ничего не найдено</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HEADER MORE ACTIONS SHEET ==================== -->
+<div class="modal-backdrop" id="headerMoreModal" role="dialog" aria-modal="true" aria-label="Действия чата">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Действия чата</span><button class="icon-btn" data-close-modal="headerMoreModal" aria-label="Закрыть меню" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="ctx-meter-box" id="ctxMeterBox">
+      <div class="ctx-meter-row">
+        <span id="ctxMeterLabel">Контекст: 0 / 16 сообщений</span>
+        <span id="ctxMeterSize">0 КБ</span>
+      </div>
+      <div class="quota-track"><div class="quota-fill" id="ctxMeterFill" style="width:0%"></div></div>
+    </div>
+    <div class="sheet-list">
+      <button class="sheet-row-btn" id="btnChatSearch" aria-label="Поиск в чате"><span>Поиск по текущему чату</span></button>
+      <button class="sheet-row-btn" id="btnCompressChat" aria-label="Сжать историю в новый чат"><span>Сжать историю в новый чат</span></button>
+      <button class="sheet-row-btn" id="btnToc" aria-label="Оглавление чата"><span>Оглавление (Вопросы / Код / Графики)</span></button>
+      <button class="sheet-row-btn" id="btnIncognito" aria-label="Режим Инкогнито"><span id="incognitoMenuLabel">Режим Инкогнито</span></button>
+      <button class="sheet-row-btn" id="btnMenuZen" aria-label="Режим Дзен"><span>Режим Дзен (без лишних панелей)</span><span id="zenMenuStatus" style="color:var(--text-muted);font-size:12px;">Выкл</span></button>
+      <button class="sheet-row-btn" id="btnInstallPwaHeader" aria-label="Установить приложение"><span>Установить приложение (PWA)</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TOC MODAL ==================== -->
+<div class="modal-backdrop" id="tocModal" role="dialog" aria-modal="true" aria-label="Оглавление чата">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Оглавление чата</span><button class="icon-btn" data-close-modal="tocModal" aria-label="Закрыть оглавление" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="seg-control" id="tocFilterSeg" style="width:100%;justify-content:space-between;margin-bottom:10px;">
+      <button class="seg-btn active" data-toc-tab="questions" style="flex:1;">Вопросы</button>
+      <button class="seg-btn" data-toc-tab="code" style="flex:1;">Код</button>
+      <button class="seg-btn" data-toc-tab="charts" style="flex:1;">Графики</button>
+    </div>
+    <div class="sheet-list" id="tocList"></div>
+  </div>
+</div>
+
+<!-- ==================== ATTACHMENTS LIBRARY MODAL ==================== -->
+<div class="modal-backdrop" id="filesLibModal" role="dialog" aria-modal="true" aria-label="Библиотека вложений">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Библиотека вложений</span><button class="icon-btn" data-close-modal="filesLibModal" aria-label="Закрыть библиотеку" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <input type="search" class="field-input" id="filesLibSearch" placeholder="Поиск по имени файла..." aria-label="Поиск по имени файла" style="height:38px;">
+    <div class="sheet-list" id="filesLibList"></div>
+  </div>
+</div>
+
+<!-- ==================== OTHER MODALS ==================== -->
+<div class="modal-backdrop" id="contextModal" role="dialog" aria-modal="true" aria-label="Действия с сообщением">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Действия с сообщением</span><button class="icon-btn" data-close-modal="contextModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="sheet-list" id="contextActions"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="bookmarksModal" role="dialog" aria-modal="true" aria-label="Закладки">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Закладки</span><button class="icon-btn" data-close-modal="bookmarksModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="sheet-list" id="bookmarksList"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="promptsModal" role="dialog" aria-modal="true" aria-label="Быстрые промпты">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Быстрые промпты (/)</span><button class="icon-btn" data-close-modal="promptsModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
+      <input type="text" class="field-input" id="newPromptCmd" placeholder="Команда (например: /план)" style="margin-bottom:0;">
+      <input type="text" class="field-input" id="newPromptText" placeholder="Текст шаблона" style="margin-bottom:0;">
+      <button class="btn-primary" id="btnAddPrompt">Добавить команду</button>
+    </div>
+    <div class="sheet-list" id="promptsList"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="diffModal" role="dialog" aria-modal="true" aria-label="Сравнение версий">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span id="diffTitle">Сравнение версий</span><button class="icon-btn" data-close-modal="diffModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <pre class="code-pre wrap" id="diffContent" style="border:1px solid var(--border);border-radius:12px;max-height:60dvh;"></pre>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="fileViewerModal" role="dialog" aria-modal="true" aria-label="Просмотр файла">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">
+      <span id="fileViewerTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Файл</span>
+      <div style="display:flex;gap:6px;">
+        <button class="code-btn" id="btnFileViewerCopy">Копировать</button>
+        <button class="icon-btn" data-close-modal="fileViewerModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+    </div>
+    <input type="search" class="field-input" id="fileViewerSearch" placeholder="Поиск по тексту / коду..." style="height:36px;margin-bottom:8px;">
+    <pre class="code-pre wrap" id="fileViewerContent" style="border:1px solid var(--border);border-radius:12px;max-height:58dvh;"></pre>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="photoEditorModal" role="dialog" aria-modal="true" aria-label="Редактор фото">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Редактор фото</span><span id="photoSizeLabel" style="font-size:12px;color:var(--text-muted);font-weight:500;"></span></div>
+    <div class="photo-editor-stage"><canvas id="photoEditorCanvas"></canvas></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:13px;color:var(--text-muted);">Поворот</span><div style="display:flex;gap:6px;"><button class="code-btn" id="btnPhotoRotL">-90°</button><button class="code-btn" id="btnPhotoRotR">+90°</button></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:13px;color:var(--text-muted);">Кадрирование</span><div class="seg-control" id="photoCropSeg"><button class="seg-btn active" data-crop="orig">Оригинал</button><button class="seg-btn" data-crop="1:1">1:1</button><button class="seg-btn" data-crop="4:3">4:3</button><button class="seg-btn" data-crop="16:9">16:9</button></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:13px;color:var(--text-muted);">Сжатие</span><div class="seg-control" id="photoQualSeg"><button class="seg-btn" data-qual="0.9">Высокое</button><button class="seg-btn active" data-qual="0.72">Среднее</button><button class="seg-btn" data-qual="0.45">Эконом</button></div></div>
+    </div>
+    <div class="modal-btn-row"><button class="btn-secondary" data-close-modal="photoEditorModal">Отмена</button><button class="btn-primary" id="btnPhotoApply">Применить</button></div>
+  </div>
+</div>
+
+<div class="full-modal" id="readerModal" role="dialog" aria-modal="true" aria-label="Режим чтения">
+  <div class="ide-header">
+    <span style="font-weight:700;font-size:15px;">Режим чтения</span>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button class="code-btn" id="btnReaderDec" aria-label="Уменьшить шрифт">A−</button>
+      <button class="code-btn" id="btnReaderInc" aria-label="Увеличить шрифт">A+</button>
+      <button class="code-btn" id="btnReaderCopy">Копировать</button>
+      <button class="icon-btn" id="btnReaderClose" aria-label="Закрыть режим чтения"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </div>
+  <div class="reader-body md-body" id="readerBody"></div>
+</div>
+
+<div class="modal-backdrop" id="attachModal" role="dialog" aria-modal="true" aria-label="Прикрепить файл">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Добавить в запрос</span><button class="icon-btn" data-close-modal="attachModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="attach-mode-bar">
+      <span class="attach-mode-label">Режим ответа</span>
+      <div class="mode-toggle" role="group" aria-label="Режим работы">
+        <button class="mode-btn active" id="btnModeFast" data-mode="fast">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Быстро</span>
+        </button>
+        <button class="mode-btn" id="btnModeDeep" data-mode="deep">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+          <span>Глубоко</span>
+        </button>
+      </div>
+    </div>
+    <div class="attach-mode-bar" style="flex-direction:column;align-items:stretch;gap:7px;">
+      <span class="attach-mode-label">Формат ответа</span>
+      <div class="seg-control" id="formatPresetSeg" style="width:100%;justify-content:space-between;">
+        <button class="seg-btn active" data-fmt="default" style="flex:1;">Обычно</button>
+        <button class="seg-btn" data-fmt="short" style="flex:1;">Кратко</button>
+        <button class="seg-btn" data-fmt="steps" style="flex:1;">По шагам</button>
+        <button class="seg-btn" data-fmt="table" style="flex:1;">Таблицей</button>
+      </div>
+    </div>
+    <div class="sheet-grid">
+      <button type="button" class="sheet-tile" id="btnModeDrawPhoto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Нарисовать</span>
+      </button>
+      <button type="button" class="sheet-tile" id="btnModeStudyPhoto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Учёба по фото</span>
+      </button>
+      <button type="button" class="sheet-tile" id="btnAttachAudio">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        <span>Аудио</span>
+      </button>
+      <button type="button" class="sheet-tile" id="btnReadLink">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>Ссылка</span>
+      </button>
+      <button class="sheet-tile" id="pickPhoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Фото</span></button>
+      <button class="sheet-tile" id="pickCamera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Камера</span></button>
+      <button class="sheet-tile" id="pickVideo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="15" height="14" rx="2"/><polygon points="22 7 17 12 22 17 22 7"/></svg><span>Видео (кадры)</span></button>
+      <button class="sheet-tile" id="pickPdf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>PDF (до 15 МБ)</span></button>
+      <button class="sheet-tile" id="pickCode"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Код / Текст</span></button>
+      <button class="sheet-tile" id="pickAnyFile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>DOCX / XLSX / Файл</span></button>
+    </div>
+    <button class="sheet-row-btn" id="btnAttachDiff" style="margin-top:10px;"><span>Сравнить два файла (Diff-анализ)</span><span style="color:var(--text-muted);font-size:12px;">Открыть ›</span></button>
+    <p style="margin:10px 2px 0;font-size:11.5px;color:var(--text-dim);">Видео: извлекаются ключевые кадры (аудиодорожка не анализируется), макс. 50 МБ.</p>
+  </div>
+</div>
+
+<input type="file" id="inputPhoto" class="hidden-input" accept="image/*" multiple>
+<input type="file" id="inputCamera" class="hidden-input" accept="image/*" capture="environment">
+<input type="file" id="inputVideo" class="hidden-input" accept="video/*">
+<input type="file" id="inputAudio" class="hidden-input" accept="audio/*,.mp3,.ogg,.wav,.m4a,.webm,.flac">
+<input type="file" id="inputPdf" class="hidden-input" accept=".pdf,application/pdf">
+<input type="file" id="inputCode" class="hidden-input" accept=".docx,.xlsx,.csv,.txt,.md,.js,.ts,.jsx,.tsx,.py,.html,.css,.json,.xml,.sql,.java,.c,.cpp,.h,.go,.rs,.php,.sh,.yaml,.yml,.ini,.log" multiple>
+<input type="file" id="inputBackup" class="hidden-input" accept=".json,application/json">
+
+<div class="modal-backdrop" id="chatMenuModal" role="dialog" aria-modal="true" aria-label="Управление чатом">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span id="chatMenuTitle">Управление чатом</span><button class="icon-btn" data-close-modal="chatMenuModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="sheet-list" id="chatMenuActions"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="memoryModal" role="dialog" aria-modal="true" aria-label="Локальная память">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Локальная память Fox AI</span><button class="icon-btn" data-close-modal="memoryModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <input type="text" class="field-input" id="newMemoryInput" placeholder="Добавить факт..." style="margin-bottom:0;flex:1;">
+      <button class="btn-primary" id="btnAddMemory">Добавить</button>
+    </div>
+    <div class="sheet-list" id="memoryList"></div>
+  </div>
+</div>
+
+<!-- ==================== EXPORT & SAFE IMPORT MODAL ==================== -->
+<div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-label="Экспорт и резервное копирование">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Экспорт и резервные копии</span><button class="icon-btn" data-close-modal="exportModal" aria-label="Закрыть" style="width:40px;height:40px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="sheet-list">
+      <button class="sheet-row-btn" id="btnExportPdf"><span>Печатный PDF / Печать</span><span style="color:var(--text-muted);font-size:12px;">PDF</span></button>
+      <button class="sheet-row-btn" id="btnExportHtml"><span>Автономный отчёт (.html)</span><span style="color:var(--text-muted);font-size:12px;">HTML</span></button>
+      <button class="sheet-row-btn" id="btnExportMd"><span>Текущий чат (.md)</span><span style="color:var(--text-muted);font-size:12px;">Markdown</span></button>
+      <button class="sheet-row-btn" id="btnExportTxt"><span>Текущий чат (.txt)</span><span style="color:var(--text-muted);font-size:12px;">Текст</span></button>
+      <button class="sheet-row-btn" id="btnBackupJson"><span>Полный бэкап всех чатов (.json)</span><span style="color:var(--text-muted);font-size:12px;">Скачать</span></button>
+      <button class="sheet-row-btn" id="btnExportSelected"><span>Экспорт выбранных чатов (.json)</span><span style="color:var(--text-muted);font-size:12px;">Выбрать</span></button>
+      <button class="sheet-row-btn" id="btnRestoreJson"><span>Импорт резервной копии (.json)</span><span style="color:var(--text-muted);font-size:12px;">С проверкой</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop center" id="dialogModal" role="dialog" aria-modal="true" aria-label="Диалог">
+  <div class="sheet">
+    <div class="sheet-title" id="dialogTitle">Подтверждение</div>
+    <div id="dialogBody"></div>
+    <div class="modal-btn-row" id="dialogBtns"></div>
+  </div>
+</div>
+
+<!-- ==================== MINI-IDE 2.0 (SEPARATE HTML / CSS / JS + SANDBOX) ==================== -->
+<div class="full-modal" id="ideModal" role="dialog" aria-modal="true" aria-label="Мини-IDE Fox AI">
+  <div class="ide-header">
+    <div class="ide-tabs">
+      <button class="ide-tab active" data-ide-tab="preview">Превью</button>
+      <button class="ide-tab" data-ide-tab="code">Код</button>
+      <button class="ide-tab" data-ide-tab="split">Сплит</button>
+      <button class="ide-tab" data-ide-tab="console">Консоль <span class="ide-badge" id="ideConsoleBadge">0</span></button>
+    </div>
+    <button class="icon-btn" id="btnIdeClose" aria-label="Закрыть Мини-IDE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+  <div class="ide-subbar">
+    <div style="display:flex;gap:5px;align-items:center;" id="idePreviewControls">
+      <button class="code-btn primary" id="btnIdeMobile">Телефон</button>
+      <button class="code-btn" id="btnIdeTablet">Планшет</button>
+      <button class="code-btn" id="btnIdeDesktop">Десктоп</button>
+      <button class="code-btn" id="btnIdeBgToggle">Фон: Светлый</button>
+      <button class="code-btn" id="btnIdeReload">Перезапуск</button>
+    </div>
+    <div style="display:flex;gap:5px;align-items:center;">
+      <button class="code-btn" id="btnIdeCopy" style="display:none;">Копировать</button>
+      <button class="code-btn" id="btnIdeReset" style="display:none;">Сброс</button>
+      <button class="code-btn" id="btnIdeSaveToChat" style="display:none;">В чат</button>
+      <button class="code-btn" id="btnIdeClearConsole" style="display:none;">Очистить</button>
+      <button class="code-btn" id="btnIdeShareLink">Ссылка</button>
+      <button class="code-btn" id="btnIdeDownload">Скачать</button>
+    </div>
+  </div>
+  <div class="ide-file-tabs" id="ideFileTabs">
+    <button class="code-btn primary" data-ide-file="html">index.html</button>
+    <button class="code-btn" data-ide-file="css">style.css</button>
+    <button class="code-btn" data-ide-file="js">script.js</button>
+  </div>
+  <div class="ide-body" id="ideBody">
+    <div class="ide-pane active" id="idePanePreview"><div class="ide-preview-stage" id="idePreviewStage"><iframe class="ide-iframe mobile-mode" id="ideIframe" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div></div>
+    <div class="ide-pane" id="idePaneCode"><textarea class="ide-editor" id="ideEditor" spellcheck="false" aria-label="Редактор кода Мини-IDE"></textarea></div>
+    <div class="ide-pane" id="idePaneConsole"><div class="ide-console-list" id="ideConsoleList"></div></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр изображения"><img id="lightboxImg" alt="Просмотр изображения"></div>
+
+<div class="modal-backdrop" id="projectsModal" role="dialog" aria-modal="true" aria-label="Проекты Fox AI">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Проекты (база знаний)</span><button class="icon-btn" data-close-modal="projectsModal" aria-label="Закрыть" style="width:36px;height:36px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      <input type="text" class="field-input" id="projNameInput" placeholder="Название проекта (например: Диплом, Бэкенд)...">
+      <textarea class="field-textarea" id="projInstrInput" placeholder="Постоянные инструкции для всех чатов этого проекта..." style="min-height:66px;"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="code-btn" id="btnProjAddFiles" style="height:36px;padding:0 12px;">+ Файлы знаний (до 5)</button>
+        <span id="projDraftFilesCount" style="font-size:12px;color:var(--text-muted);">Файлов: 0</span>
+        <button class="code-btn primary" id="btnProjCreate" style="height:36px;padding:0 14px;margin-left:auto;">Создать</button>
+      </div>
+      <input type="file" id="inputProjFiles" class="hidden-input" multiple accept=".txt,.md,.js,.ts,.py,.html,.css,.json,.csv,.pdf,.docx,.xlsx">
+    </div>
+    <div class="sheet-list" id="projectsList"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="artifactsModal" role="dialog" aria-modal="true" aria-label="Галерея артефактов">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Галерея артефактов</span><button class="icon-btn" data-close-modal="artifactsModal" aria-label="Закрыть" style="width:36px;height:36px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="seg-control" id="artFilterSeg" style="width:100%;justify-content:space-between;margin-bottom:10px;">
+      <button class="seg-btn active" data-art-tab="all" style="flex:1;">Все</button>
+      <button class="seg-btn" data-art-tab="code" style="flex:1;">Код/IDE</button>
+      <button class="seg-btn" data-art-tab="chart" style="flex:1;">Графики</button>
+      <button class="seg-btn" data-art-tab="table" style="flex:1;">Таблицы</button>
+    </div>
+    <div class="sheet-list" id="artifactsList" style="max-height:56vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deckModal" role="dialog" aria-modal="true" aria-label="Колода повторения SM-2">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span id="deckModalTitle">Колода SM-2</span><button class="icon-btn" data-close-modal="deckModal" aria-label="Закрыть" style="width:36px;height:36px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div id="deckStudyArea"></div>
+    <div style="display:flex;gap:6px;margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+      <input type="text" class="field-input" id="deckNewFront" placeholder="Вопрос..." style="flex:1;">
+      <input type="text" class="field-input" id="deckNewBack" placeholder="Ответ..." style="flex:1;">
+      <button class="code-btn primary" id="btnDeckAddCard" style="height:38px;padding:0 12px;">+</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="diffFilesModal" role="dialog" aria-modal="true" aria-label="Сравнение двух файлов">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Сравнение двух файлов (Diff)</span><button class="icon-btn" data-close-modal="diffFilesModal" aria-label="Закрыть" style="width:36px;height:36px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+      <button class="code-btn" id="btnPickDiffA" style="height:38px;justify-content:center;">Файл A (исходный)</button>
+      <button class="code-btn" id="btnPickDiffB" style="height:38px;justify-content:center;">Файл B (новый)</button>
+    </div>
+    <input type="file" id="inputDiffA" class="hidden-input" accept=".txt,.md,.js,.ts,.py,.html,.css,.json,.csv,.pdf,.docx,.xlsx">
+    <input type="file" id="inputDiffB" class="hidden-input" accept=".txt,.md,.js,.ts,.py,.html,.css,.json,.csv,.pdf,.docx,.xlsx">
+    <div id="diffSummaryLine" style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">Выберите два файла для сравнения</div>
+    <div class="diff-view" id="diffOutputBox" style="display:none;"></div>
+    <button class="code-btn primary" id="btnDiffSendAi" style="width:100%;height:40px;margin-top:10px;justify-content:center;display:none;">Разобрать отличия в Fox AI</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script defer src="/app.js"></script>
+
+<!-- ==================== FLOATING MINIMAP, TOC, ZEN & VIZ ZOOM (v8.0) ==================== -->
+<nav class="chat-minimap" id="chatMinimap" aria-label="Навигация по сообщениям"></nav>
+<div class="toc-pill-wrap" id="tocPillWrap">
+  <button type="button" class="toc-pill-btn" id="btnTocToggle" aria-label="Оглавление ответа">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    <span id="tocPillLabel">Разделы ответа</span>
+  </button>
+  <div class="toc-dropdown" id="tocDropdown"></div>
+</div>
+<button type="button" class="zen-exit-btn" id="btnZenExit" aria-label="Выйти из режима Дзен">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+  <span>Выйти из Дзен</span>
+</button>
+<div class="full-modal" id="vizZoomModal" role="dialog" aria-modal="true" aria-label="Просмотр диаграммы">
+  <div class="ide-header">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button class="code-btn" id="btnVizZoomOut">−</button>
+      <button class="code-btn" id="btnVizZoomReset">100%</button>
+      <button class="code-btn" id="btnVizZoomIn">+</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button class="code-btn" id="btnVizZoomPng">PNG</button>
+      <button class="code-btn" id="btnVizZoomSvg">SVG</button>
+      <button class="icon-btn" id="btnVizZoomClose" aria-label="Закрыть просмотр"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </div>
+  <div class="viz-zoom-stage" id="vizZoomStage"><div class="viz-zoom-inner" id="vizZoomInner"></div></div>
+</div>
+
+
+<div id="devtoolsBlocker" role="alert" aria-live="assertive"><div class="dt-block-box"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div class="dt-block-title">Инструменты разработчика заблокированы</div><p class="dt-block-sub">Закройте панель разработчика, чтобы продолжить работу в Fox AI.</p></div></div>
+
+<div class="full-modal" id="publicShareModal" role="dialog" aria-modal="true" aria-label="Общий просмотр Fox AI">
+  <div class="ide-header">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <img class="topbar-brand-avatar" src="/fox-avatar.webp" alt="Fox AI">
+      <span id="publicShareTitle" style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Fox AI</span>
+    </div>
+    <button type="button" class="code-btn primary" id="btnPublicShareTry">Попробовать Fox AI</button>
+  </div>
+  <div id="publicShareBody" style="flex:1;overflow-y:auto;padding:18px 16px;background:var(--bg);color:var(--text);"></div>
+</div>
+
+</body>
+</html>
