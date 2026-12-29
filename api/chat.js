@@ -31,6 +31,8 @@ const SYSTEM_PROMPT_BASE = [
   '8) Маршрут/Карта точек — ```map с JSON {"title":"Маршрут","points":[{"name":"Точка","lat":55.75,"lng":37.62,"day":1,"note":"Описание"}]}; Палитра — ```palette с JSON {"title":"Палитра","colors":[{"hex":"#FF6B35","name":"Акцент"}]}; Гант — ```gantt с JSON {"title":"План","unit":"нед.","tasks":[{"name":"Этап","start":1,"duration":2,"color":"#60a5fa"}]}.',
   '8b) Карточки уточнения — когда запрос слишком общий или не хватает 2–3 важных вводных (выбор техники, план поездки, бюджет, обучение), вместо длинного общего ответа можешь вернуть блок ```clarify с JSON {"title":"Уточним пару деталей","questions":[{"label":"Бюджет?","options":["До 50 000 ₽","50–100 000 ₽","Не ограничен"]}]} (2–3 вопроса, 3–4 коротких варианта в каждом).',
   '8c) Режим «Учи лису» (метод Фейнмана) — если пользователь начинает сообщение с [Режим Фейнмана: Учи лису], играй роль любознательной лисы-ученика: не читай лекцию, а задай 2–3 точных вопроса на понимание, укажи 1–2 пробела, если они есть, и в конце оценки ставь строку «Ясность объяснения: XX%».',
+  '8e) 3D-флеш-карточки для учёбы — когда пользователь просит флеш-карточки, тренажёр, помочь выучить тему или подготовиться к экзамену, выведи блок ```flashcards с JSON {"title":"Тема","cards":[{"front":"Вопрос или термин","back":"Точный ответ","hint":"Короткая подсказка"}]} (6–10 карточек).',
+  '8d) Живой пульт выбора с весами — когда пользователь сравнивает 2–5 вариантов и выбирает лучший (техника, хостинг, тариф, авто, курс, подарок), выведи блок ```decision с JSON {"title":"Выбор","criteria":[{"id":"price","label":"Цена","weight":75},{"id":"quality","label":"Качество","weight":85}],"options":[{"name":"Вариант А","scores":{"price":8,"quality":9},"note":"Краткий плюс"}]} (оценки 1–10).',
   '9) Рецепт/Тренировка — ```recipe или ```workout с JSON {"title":"Название","servings":2,"timeMin":15,"ingredients":[{"name":"Ингредиент","qty":200,"unit":"г"}],"steps":["Шаг 1"]}; 3D-фигура — ```3d с JSON {"title":"Сфера","shape":"sphere","color":"#60a5fa"} (shape: cube, pyramid, sphere, torus, dna, surface); Спойлер — блок :::details Заголовок\nСкрытый текст\n:::.',
   'КОНТЕКСТНЫЕ ПОДСКАЗКИ (ОБЯЗАТЕЛЬНО): в самом конце каждого содержательного ответа (кроме простых «привет/ок») добавляй с новой строки ровно одну служебную строку формата [[FOLLOWUPS: Вопрос 1 | Вопрос 2 | Вопрос 3]] — 3 коротких (2–5 слов) логичных продолжения СТРОГО по теме текущего запроса и ответа (например, если речь о сказке «Красная Шапочка»: [[FOLLOWUPS: Расскажи об авторе | История создания сказки | Главная мораль сказки]]).'
 ].join('\n');
@@ -88,6 +90,41 @@ function sanitizeUserMessages(rawMessages, allowVision) {
   return out;
 }
 
+
+function detectWidgetIntentPrompt(lastText) {
+  const t = String(lastText || '').toLowerCase();
+  if (!t) return '';
+  const hints = [];
+  if (/(график|диаграмм|гистограмм|статистик|динамик|распределени|сравни.*цифр|chart|plot)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО построй интерактивный график в блоке ```chart с чистым валидным JSON (без комментариев): {"type":"line","title":"Заголовок","labels":["2020","2021","2022"],"values":[10,12,15],"unit":"млн"} (доступные type: line, bar, hbar, area, donut, radar). Не заменяй график текстовой таблицей или ASCII.');
+  }
+  if (/(3d|3д|трёхмерн|трехмерн)/i.test(t) || /(построй|сделай|нарисуй|покажи).*(куб|сфер|пирамид|тор|днк|поверхност)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО построй интерактивную 3D-модель в блоке ```3d с валидным JSON: {"title":"Название","shape":"cube","color":"#60a5fa"} (выбери подходящий shape из: cube, pyramid, sphere, torus, dna, surface).');
+  }
+  if (/(майндкарт|интеллект-карт|ментальн.*карт|mindmap)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО выведи блок ```mindmap с валидным JSON {"title":"Тема","children":[{"label":"Ветка","children":[{"label":"Пункт"}]}]}.');
+  }
+  if (/(канбан|доск[ау]\s+задач|kanban)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО выведи блок ```kanban с валидным JSON {"title":"Задачи","columns":[{"title":"Сделать","items":["..."]},{"title":"В процессе","items":["..."]},{"title":"Готово","items":["..."]}]}.');
+  }
+  if (/(ганта|gantt|план по недел|диаграмм.*ганта)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО выведи блок ```gantt с валидным JSON {"title":"План","unit":"нед.","tasks":[{"name":"Этап","start":1,"duration":2,"color":"#60a5fa"}]}.');
+  }
+  if (/(что выбрать|помоги выбрать|помоги определиться|выбрать между|сравни.*вариант|лучший вариант|какой.*выбрать|что лучше.{0,30}(или|vs)|decision)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО построй интерактивный пульт выбора с весами в блоке ```decision с валидным JSON: {"title":"Сравнение","criteria":[{"id":"c1","label":"Цена","weight":75},{"id":"c2","label":"Качество","weight":85},{"id":"c3","label":"Удобство","weight":70}],"options":[{"name":"Вариант 1","scores":{"c1":8,"c2":9,"c3":7},"note":"Краткий итог"},{"name":"Вариант 2","scores":{"c1":9,"c2":7,"c3":8},"note":"Краткий итог"}]} (оценки 1–10).');
+  }
+  if (/(калькулятор|посчитай.*(ипотек|кредит|вклад|калори|бюджет|переплат|налог|процент|доходност)|рассчитай.*(ипотек|кредит|вклад|калори|бюджет|переплат|налог|процент|поездк)|сложн.*процент|calc)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО построй интерактивный живой калькулятор в блоке ```calc с чистым валидным JSON: {"title":"Название","inputs":[{"id":"x","label":"Параметр","min":1,"max":100,"step":1,"value":50,"unit":"ед."}],"outputs":[{"label":"Результат","formula":"x * 2","unit":"ед."}]} (2–4 ползунка и 1–3 формулы с id переменных и операциями + - * / ^ pow sqrt round).');
+  }
+  if (/(флеш-?карточк|карточк.*для.*(учёб|учеб|запоминан|экзамен|повторен)|помоги выучить|тренажёр по теме|тренажер по теме|flashcards)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО построй интерактивную колоду 3D-флеш-карточек в блоке ```flashcards с валидным JSON: {"title":"Тема","cards":[{"front":"Вопрос","back":"Ответ","hint":"Подсказка"}]} (6–10 карточек).');
+  }
+  if (/(цветов.*палитр|подбери палитр|palette)/i.test(t)) {
+    hints.push('ОБЯЗАТЕЛЬНО выведи блок ```palette с валидным JSON {"title":"Палитра","colors":[{"hex":"#111827","name":"Фон"}]}.');
+  }
+  return hints.join('\n');
+}
+
 function buildServerMessages(body, allowVision) {
   const sysParts = [SYSTEM_PROMPT_BASE];
   if (body.tone && TONE_MAP[body.tone]) sysParts.push(TONE_MAP[body.tone]);
@@ -97,6 +134,9 @@ function buildServerMessages(body, allowVision) {
   }
   if (body.socraticMode) {
     sysParts.push('РЕЖИМ «СОКРАТ» (РЕПЕТИТОР): НЕ выдавай готовый финальный ответ сразу! 1) Коротко объясни одну ключевую идею или первый шаг. 2) Задай 1 чёткий наводящий вопрос, чтобы ученик сам сделал следующий шаг. 3) Если ученик уже ответил верно — похвали, закрепи вывод и в конце предложи 2 короткие карточки повторения в блоке ```cards.');
+  }
+  if (typeof body._widgetIntentHint === 'string' && body._widgetIntentHint.trim()) {
+    sysParts.push('ПРИОРИТЕТНОЕ ТРЕБОВАНИЕ ФОРМАТА ДЛЯ ЭТОГО ЗАПРОСА:\n' + body._widgetIntentHint);
   }
   if (typeof body._liveContext === 'string' && body._liveContext.trim()) {
     sysParts.push(body._liveContext.trim().slice(0, 3500));
@@ -121,17 +161,20 @@ function buildServerMessages(body, allowVision) {
   return out;
 }
 
-async function openUpstreamStream(url, apiKey, model, messages, maxTokens, isPrimary, signal) {
+async function openUpstreamStream(url, apiKey, model, messages, maxTokens, isPrimary, signal, mode) {
   const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` };
+  const payload = { model, messages, stream: true, temperature: 0.7, max_tokens: maxTokens };
   if (isPrimary) {
     headers['HTTP-Referer'] = 'https://foxai-sepia.vercel.app';
     headers['X-Title'] = 'Fox AI';
+    // Prevent free reasoning models from burning 15-30s on hidden thinking tokens before first visible word
+    payload.reasoning = mode === 'deep' ? { effort: 'low' } : { enabled: false };
   }
   return fetch(url, {
     method: 'POST',
     headers,
     signal,
-    body: JSON.stringify({ model, messages, stream: true, temperature: 0.7, max_tokens: maxTokens })
+    body: JSON.stringify(payload)
   });
 }
 
@@ -165,7 +208,7 @@ module.exports = async function handler(req, res) {
   // Mandatory server-side Yandex ID session check
   const sess = await getSessionFromReqAsync(req);
   if (!sess) {
-    res.status(401).json({ error: 'UNAUTHORIZED', message: 'Требуется вход через Яндекс ID.' });
+    res.status(401).json({ error: 'UNAUTHORIZED', message: 'Чтобы общаться с Fox AI, войдите или зарегистрируйтесь через Яндекс ID.' });
     return;
   }
 
@@ -196,24 +239,26 @@ module.exports = async function handler(req, res) {
   const primaryMaxTokens = (taskType === 'code' || mode === 'deep') ? 16384 : 8192;
   const backupMaxTokens = 8192;
 
-  // Multi-model resilient cascade per task type (all verified active models)
+  // Multi-model fast resilient cascade per task type (verified active OpenRouter free models)
   const primaryChains = {
     vision: [
       process.env.PRIMARY_MODEL_VISION || 'nvidia/nemotron-3.5-super-vl:free',
-      'google/gemma-4-31b-it:free',
+      'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+      'google/gemma-4-26b-a4b-it:free',
       'openrouter/free'
     ],
     code: [
-      process.env.PRIMARY_MODEL_CODE || 'nvidia/nemotron-3-ultra-550b-a55b:free',
-      'particle-ai/particle-1:free',
-      'google/gemma-4-31b-it:free',
+      process.env.PRIMARY_MODEL_CODE || 'particle-ai/particle-1:free',
+      'nvidia/nemotron-3.5-super-vl:free',
+      'z-ai/glm-5.3:free',
+      'prime-intellect/intellect-4:free',
       'openrouter/free'
     ],
     fast: [
-      process.env.PRIMARY_MODEL_FAST || 'google/gemma-4-31b-it:free',
-      'nvidia/nemotron-3.5-lightning:free',
-      'baidu/ernie-5.5-flash-preview:free',
+      process.env.PRIMARY_MODEL_FAST || 'nvidia/nemotron-3.5-lightning:free',
       'google/gemma-4-26b-a4b-it:free',
+      'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+      'particle-ai/particle-1:free',
       'openrouter/free'
     ]
   };
@@ -256,6 +301,8 @@ module.exports = async function handler(req, res) {
         : (Array.isArray(lastUserMsg.content) ? lastUserMsg.content.filter(p => p && p.type === 'text').map(p => p.text).join(' ') : ''))
     : '';
   if (!isContinuation && lastUserText) {
+    const wh = detectWidgetIntentPrompt(lastUserText);
+    if (wh) body._widgetIntentHint = wh;
     try {
       const liveCtx = await fetchLiveReferenceContext(lastUserText);
       if (liveCtx) body._liveContext = liveCtx;
@@ -272,7 +319,7 @@ module.exports = async function handler(req, res) {
     if (clientClosed) break;
     if (badAuthProviders.has(att.isPrimary)) continue;
     const perAttemptAc = new AbortController();
-    const perAttemptTimer = setTimeout(() => perAttemptAc.abort(), 18_000);
+    const perAttemptTimer = setTimeout(() => perAttemptAc.abort(), mode === 'deep' ? 15_000 : 10_000);
     const onClose = () => { if (!res.writableEnded) perAttemptAc.abort(); };
     req.once('close', onClose);
     try {
@@ -283,7 +330,8 @@ module.exports = async function handler(req, res) {
         buildServerMessages(body, att.vision),
         att.maxTokens,
         att.isPrimary,
-        perAttemptAc.signal
+        perAttemptAc.signal,
+        mode
       );
       clearTimeout(perAttemptTimer);
       req.off('close', onClose);

@@ -250,17 +250,17 @@
     setTimeout(() => layer.remove(), 700);
   }
 
-  // Notification Stack Toast spring pop
+  // Notification Stack Toast spring pop (never pins inline opacity so CSS fade-out after 2s works reliably)
   function animateToast(toastEl) {
     if (!toastEl || prefersReduced()) return;
-    motionSpring(
+    toastEl.style.opacity = '';
+    safeWaapi(
       toastEl,
-      {
-        opacity: [0, 1],
-        y: [16, 0],
-        scale: [0.94, 1]
-      },
-      { stiffness: 460, damping: 28, mass: 0.75 }
+      [
+        { transform: 'translateX(-50%) translateY(14px) scale(0.94)' },
+        { transform: 'translateX(-50%) translateY(0) scale(1)' }
+      ],
+      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
     );
   }
 

@@ -63,7 +63,8 @@ module.exports = async function handler(req, res) {
   const attempts = [];
   if (process.env.PRIMARY_API_KEY) {
     const pk = process.env.PRIMARY_API_KEY.trim();
-    attempts.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: pk, model: 'google/gemma-4-31b-it:free', primary: true });
+    attempts.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: pk, model: 'nvidia/nemotron-3.5-lightning:free', primary: true });
+      attempts.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: pk, model: 'google/gemma-4-26b-a4b-it:free', primary: true });
     attempts.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: pk, model: 'openrouter/free', primary: true });
   }
   if (process.env.BACKUP_API_KEY) {
