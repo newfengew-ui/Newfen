@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fox-ai-v17-3-cache';
+const CACHE_NAME = 'fox-ai-v17-4-cache';
 const APP_SHELL = [
   '/',
   '/index.html',

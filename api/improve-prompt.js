@@ -78,8 +78,8 @@ module.exports = async function handler(req, res) {
       const r = await fetch(att.url, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ model: att.model, messages: msgs, stream: false, temperature: mode === 'podcast' ? 0.7 : 0.5, max_tokens: maxTokens }),
-        signal: AbortSignal.timeout(20_000)
+        body: JSON.stringify(Object.assign({ model: att.model, messages: msgs, stream: false, temperature: mode === 'podcast' ? 0.7 : 0.5, max_tokens: maxTokens }, att.primary ? { reasoning: { enabled: false } } : {})),
+        signal: AbortSignal.timeout(10_000)
       });
       if (!r.ok) continue;
       const d = await r.json();

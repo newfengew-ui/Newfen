@@ -963,7 +963,7 @@
     const lastAtts = lastUser ? (getMsgVersion(lastUser).attachments || lastUser.attachments || []) : [];
     if (lastAtts.some(a => (a.kind || a.type) === 'image' && sanitizeImageDataUrl(a.dataUrl))) return 'vision';
     const txt = (lastUser ? (getMsgVersion(lastUser).text || '') : '').toLowerCase();
-    if (state.mode === 'deep' || /\b(код|code|html|css|js|javascript|python|sql|react|vue|алгоритм|рефактор|ошибк|баг|api|json|svg|график|таблиц|сравн|квиз)\b/.test(txt)) return 'code';
+    if (state.mode === 'deep' || /(?:^|[^а-яёa-z0-9])(код|code|html|css|js|javascript|python|sql|react|vue|алгоритм|рефактор|ошибк|баг|api|json|svg|график|таблиц|сравн|квиз|калькулятор|флеш-?карточк)(?![а-яёa-z0-9])/.test(txt)) return 'code';
     return 'fast';
   }
 
@@ -1340,7 +1340,7 @@
 
       const safeParseLooseJson = (rawStr) => {
         const cleaned = String(rawStr || '')
-          .replace(/\/\/.*$/gm, '')
+          .replace(/^\s*\/\/.*$/gm, '')
           .replace(/\/\*[\s\S]*?\*\//g, '')
           .replace(/,\s*([}\]])/g, '$1')
           .trim();
@@ -1369,7 +1369,7 @@
 
       if (!isOpenLive && lang === 'cards') {
         try {
-          const fc = JSON.parse(cleanCode), arr = fc.cards || (Array.isArray(fc) ? fc : []);
+          const fc = safeParseLooseJson(cleanCode), arr = fc.cards || (Array.isArray(fc) ? fc : []);
           if (arr.length) {
             const fcid = 'fc_' + safeMid + '_' + (++localCardIdx);
             cardStore.set(fcid, { cards: arr, idx: 0, flipped: false, known: new Set() });
@@ -1380,7 +1380,7 @@
 
       if (!isOpenLive && lang === 'compare') {
         try {
-          const cmp = JSON.parse(cleanCode), L = cmp.left || [], R = cmp.right || [];
+          const cmp = safeParseLooseJson(cleanCode), L = cmp.left || [], R = cmp.right || [];
           if (L.length || R.length) {
             return hold(`<div class="cmp-card">${cmp.title ? `<div class="cmp-title">${escapeHtml(cmp.title)}</div>` : ''}<div class="cmp-grid"><div class="cmp-col"><div class="cmp-col-head">${escapeHtml(cmp.leftTitle || 'Плюсы')}</div>${L.map(x => `<div class="cmp-item"><span class="cmp-mark">+</span><span>${escapeHtml(x)}</span></div>`).join('')}</div><div class="cmp-col"><div class="cmp-col-head">${escapeHtml(cmp.rightTitle || 'Минусы')}</div>${R.map(x => `<div class="cmp-item"><span class="cmp-mark">−</span><span>${escapeHtml(x)}</span></div>`).join('')}</div></div></div>`);
           }
@@ -1389,21 +1389,21 @@
 
       if (!isOpenLive && lang === 'kpi') {
         try {
-          const items = JSON.parse(cleanCode);
+          const items = safeParseLooseJson(cleanCode);
           if (Array.isArray(items) && items.length) return hold('<div class="kpi-grid">' + items.map(it => `<div class="kpi-tile"><span class="kpi-label">${escapeHtml(it.label || '')}</span><span class="kpi-val">${escapeHtml(it.value || '')}</span>${it.delta ? `<span class="kpi-delta">${escapeHtml(it.delta)}</span>` : ''}</div>`).join('') + '</div>');
         } catch (e) {}
       }
 
       if (!isOpenLive && lang === 'timeline') {
         try {
-          const tl = JSON.parse(cleanCode), items = Array.isArray(tl) ? tl : (tl.items || []);
+          const tl = safeParseLooseJson(cleanCode), items = Array.isArray(tl) ? tl : (tl.items || []);
           if (items.length) return hold(`<div class="tl-card">${tl.title ? `<div class="tl-title">${escapeHtml(tl.title)}</div>` : ''}<div class="tl-list">${items.map(it => `<div class="tl-item">${it.date ? `<div class="tl-date">${escapeHtml(it.date)}</div>` : ''}<div class="tl-head">${escapeHtml(it.title || '')}</div>${it.desc ? `<div class="tl-desc">${escapeHtml(it.desc)}</div>` : ''}</div>`).join('')}</div></div>`);
         } catch (e) {}
       }
 
       if (!isOpenLive && lang === 'quiz') {
         try {
-          const qz = JSON.parse(cleanCode), qs = qz.questions || [];
+          const qz = safeParseLooseJson(cleanCode), qs = qz.questions || [];
           if (qs.length) {
             const qid = 'qz_' + (++codeCounter);
             return hold(`<div class="quiz-card" data-quiz="${qid}"><div class="quiz-head"><span>${escapeHtml(qz.title || 'Мини-тест')}</span><span id="qscore_${qid}" style="font-size:12px;color:var(--text-muted);">0 / ${qs.length}</span></div><div class="quiz-body">${qs.map((q, qi) => `<div data-qitem="${qid}:${qi}" data-ans="${Number(q.answer) || 0}"><div class="quiz-q">${qi + 1}. ${escapeHtml(q.q || '')}</div><div class="quiz-opts">${(q.options || []).map((opt, oi) => `<button class="quiz-opt" data-qopt="${qid}:${qi}:${oi}">${escapeHtml(opt)}</button>`).join('')}</div>${q.explain ? `<div class="quiz-explain" id="qexp_${qid}_${qi}">${escapeHtml(q.explain)}</div>` : ''}</div>`).join('')}</div></div>`);
@@ -1441,7 +1441,7 @@
 
       if (!isOpenLive && lang === 'stepper') {
         try {
-          const st = JSON.parse(cleanCode);
+          const st = safeParseLooseJson(cleanCode);
           const steps = Array.isArray(st) ? st : (Array.isArray(st.steps) ? st.steps : []);
           if (steps.length) {
             const sid = 'st_' + safeMid + '_' + (++codeCounter);
@@ -1465,7 +1465,7 @@
 
       if (!isOpenLive && lang === 'slides') {
         try {
-          const deck = JSON.parse(cleanCode);
+          const deck = safeParseLooseJson(cleanCode);
           const slides = Array.isArray(deck.slides) ? deck.slides.slice(0, 15) : [];
           if (slides.length) {
             const did = 'dk_' + safeMid + '_' + (++codeCounter);
@@ -1482,7 +1482,7 @@
         try {
           let mm;
           if (cleanCode.trim().startsWith('{')) {
-            mm = JSON.parse(cleanCode);
+            mm = safeParseLooseJson(cleanCode);
           } else {
             const ls = cleanCode.split('\n').filter(x => x.trim());
             mm = { title: (ls[0] || 'Карта мыслей').replace(/^[-*#]+\s*/, ''), children: ls.slice(1).map(x => ({ label: x.replace(/^[\s-*]+/, '') })) };
@@ -1500,7 +1500,7 @@
 
       if (!isOpenLive && lang === 'map') {
         try {
-          const mp = JSON.parse(cleanCode);
+          const mp = safeParseLooseJson(cleanCode);
           const pts = Array.isArray(mp.points) ? mp.points.filter(p => p && p.name) : [];
           if (pts.length) {
             const mapId = 'mp_' + safeMid + '_' + (++codeCounter);
@@ -1517,7 +1517,7 @@
 
       if (!isOpenLive && lang === 'clarify') {
         try {
-          const cf = JSON.parse(cleanCode);
+          const cf = safeParseLooseJson(cleanCode);
           const qs = Array.isArray(cf.questions) ? cf.questions.slice(0, 4) : [];
           if (qs.length) {
             const cTitle = escapeHtml(cf.title || 'Уточним пару деталей');
@@ -1591,7 +1591,7 @@
 
       if (!isOpenLive && lang === 'kanban') {
         try {
-          const kb = JSON.parse(cleanCode);
+          const kb = safeParseLooseJson(cleanCode);
           let cols = Array.isArray(kb.columns) ? kb.columns : [
             { title: 'Сделать', items: kb.todo || [] },
             { title: 'В процессе', items: kb.doing || [] },
@@ -1609,7 +1609,7 @@
 
       if (!isOpenLive && lang === 'palette') {
         try {
-          const raw = JSON.parse(cleanCode);
+          const raw = safeParseLooseJson(cleanCode);
           const list = Array.isArray(raw) ? raw : (Array.isArray(raw.colors) ? raw.colors : []);
           const colors = list.map(c => typeof c === 'string' ? { hex: c, name: '' } : { hex: String(c.hex || c.color || '#60a5fa'), name: String(c.name || '') }).filter(c => /^#[0-9a-fA-F]{3,8}$/.test(c.hex));
           if (colors.length) {
@@ -1625,7 +1625,7 @@
 
       if (!isOpenLive && (lang === 'recipe' || lang === 'workout')) {
         try {
-          const rc = JSON.parse(cleanCode);
+          const rc = safeParseLooseJson(cleanCode);
           const items = Array.isArray(rc.ingredients) ? rc.ingredients : (Array.isArray(rc.exercises) ? rc.exercises : []);
           const steps = Array.isArray(rc.steps) ? rc.steps : [];
           if (items.length || steps.length) {
@@ -1644,7 +1644,7 @@
 
       if (!isOpenLive && lang === 'gantt') {
         try {
-          const gt = JSON.parse(cleanCode);
+          const gt = safeParseLooseJson(cleanCode);
           const tasks = Array.isArray(gt.tasks) ? gt.tasks : (Array.isArray(gt) ? gt : []);
           if (tasks.length) {
             const maxEnd = Math.max(...tasks.map(t => (Number(t.start) || 1) + (Number(t.duration) || 1) - 1), 4);
@@ -2932,7 +2932,7 @@
   function openDialog(title, bodyHtml, buttons) {
     $('dialogTitle').textContent = title; $('dialogBody').innerHTML = bodyHtml;
     const btnRow = $('dialogBtns'); btnRow.innerHTML = '';
-    buttons.forEach(b => { const btn = document.createElement('button'); btn.className = b.cls || 'btn-secondary'; btn.textContent = b.label; btn.addEventListener('click', b.onClick); btnRow.appendChild(btn); });
+    (Array.isArray(buttons) && buttons.length ? buttons : [{ label: 'Закрыть', cls: 'btn-primary', onClick: () => closeModal('dialogModal') }]).forEach(b => { const btn = document.createElement('button'); btn.className = b.cls || 'btn-secondary'; btn.textContent = b.label; btn.addEventListener('click', b.onClick); btnRow.appendChild(btn); });
     openModal('dialogModal');
   }
 
@@ -4219,7 +4219,7 @@
       $('drawerFiltersPanel').classList.add('open');
       openDrawer();
     });
-
+    
     $('swFoxCompanion').addEventListener('click', () => { haptic(8); state.settings.foxCompanion = state.settings.foxCompanion === false; applySettings(); });
 
     const selPop = $('selAskPop'); let lastSelectedQuote = '';
